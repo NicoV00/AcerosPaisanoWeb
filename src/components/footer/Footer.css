@@ -7,8 +7,8 @@
 
 /* 🎨 Cambiá acá el rojo custom */
 .apFooter {
-  --brand-red: #EE2737;   /* tu rojo */
-  --card-bg: #101010;
+  --brand-red: var(--ap-red);   /* tu rojo */
+  --card-bg: var(--ap-black);
   --text-on-red: rgba(255, 255, 255, 0.92);
   --muted-on-red: rgba(255, 255, 255, 0.70);
   --muted-on-card: rgba(255, 255, 255, 0.72);

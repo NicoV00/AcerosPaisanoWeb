@@ -2,40 +2,27 @@
 <html lang="es">
 
 <head>
+  <script>document.documentElement.classList.add("js")</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/png" href="/images/favicon.png" />
 
-  <!-- Critical LCP Discovery -->
-  <link rel="preload" as="video" href="/14-mobile.mp4" media="(max-width: 768px)" type="video/mp4"
+  <!-- Critical LCP Discovery (VIDEO-PRELOAD: solo se mantiene en el home) -->
+  <link rel="preload" as="video" href="/14-mobile-hd.mp4" media="(max-width: 768px)" type="video/mp4"
     fetchpriority="high" />
   <link rel="preload" as="video" href="/14.mp4" media="(min-width: 769px)" type="video/mp4" fetchpriority="high" />
-  <link rel="preload" as="image" href="/images/paisanologowhite1.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/images/logo-small.png" fetchpriority="high" />
+  <link rel="preload" as="image" href="/images/logo-word-aceros.png" fetchpriority="high" />
+  <link rel="preload" as="image" href="/images/logo-word-paisano.png" fetchpriority="high" />
 
-  <meta name="title" content="Aceros Paisano | Soluciones de Acero para la Construcción" />
-  <meta name="description"
-    content="Aceros Paisano: Expertos en acero para la construcción en Uruguay. Malla electrosoldada, varillas, hierro cortado y doblado con certificación UNIT." />
-  <meta name="keywords"
-    content="Aceros Paisano, malla electrosoldada, hierro cortado y doblado, varillas de hierro, varilla conformada, malla plegada, construcción Uruguay, acero estructural, materiales de construcción, Uruguay" />
-  <meta name="author" content="Aceros Paisano" />
-  <meta name="robots" content="index, follow" />
-  <meta name="canonical" content="https://www.acerospaisano.com.uy/" />
+  <link rel="preload" as="image" href="/images/hero-poster.jpg" fetchpriority="high" />
 
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.acerospaisano.com.uy/" />
-  <meta property="og:title" content="Aceros Paisano | Soluciones de Acero para la Construcción" />
-  <meta property="og:description" content="Aceros Paisano: Expertos en acero para la construcción en Uruguay. Malla electrosoldada, varillas, hierro cortado y doblado con certificación UNIT." />
-  <meta property="og:image" content="https://www.acerospaisano.com.uy/images/paisanologowhite1.png" />
-
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://www.acerospaisano.com.uy/" />
-  <meta property="twitter:title" content="Aceros Paisano | Soluciones de Acero para la Construcción" />
-  <meta property="twitter:description" content="Aceros Paisano: Expertos en acero para la construcción en Uruguay. Malla electrosoldada, varillas, hierro cortado y doblado con certificación UNIT." />
-  <meta property="twitter:image" content="https://www.acerospaisano.com.uy/images/paisanologowhite1.png" />
+  <!-- SEO:START (scripts/prerender-seo.mjs lo reemplaza por ruta en el build) -->
+  <meta name="description" data-react-helmet="true"
+    content="Desde 2010 en Las Piedras, Canelones: mallas electrosoldadas, hierro cortado y doblado, armaduras de pilotes y barras certificadas UNIT, con entrega en todo Uruguay." />
+  <link rel="canonical" data-react-helmet="true" href="https://acerospaisano.com.uy/" />
+  <!-- SEO:END -->
 
   <!-- Fonts & Connectivity -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,8 +32,8 @@
 
   <!-- Consolidated Font List (Adding Geist Mono here) -->
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap">
-  <title>Aceros Paisano | Soluciones de Acero para la Construcción</title>
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@300..700&display=swap">
+  <title>Aceros Paisano | Mallas, Hierro Cortado y Doblado en Uruguay</title>
 
   <style>
     body {
@@ -61,23 +48,14 @@
       min-height: 100vh;
     }
 
+    /* Contenido pre-generado para buscadores y navegadores sin JS.
+       Con JS lo reemplaza React al montar; mientras tanto no se muestra. */
+    .js #seo-content {
+      display: none;
+    }
+
   </style>
 
-  <!-- JSON-LD Structured Data -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "LocalBusiness",
-      "name": "Aceros Paisano",
-      "image": "https://www.acerospaisano.com.uy/images/paisanologowhite1.png",
-      "description": "Aceros Paisano: Expertos en acero para la construcción en Uruguay. Malla electrosoldada, varillas, hierro cortado y doblado con certificación UNIT.",
-      "url": "https://www.acerospaisano.com.uy/",
-      "address": {
-        "@type": "PostalAddress",
-        "addressCountry": "UY"
-      }
-    }
-  </script>
 </head>
 
 <body>

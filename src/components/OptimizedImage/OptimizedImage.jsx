@@ -94,7 +94,7 @@ const OptimizedImage = ({
       sx={{
         position: 'relative',
         overflow: 'hidden',
-        backgroundColor: '#f0f0f0',
+        backgroundColor: 'var(--ap-gray-10)',
         ...sx,
       }}
       {...props}

@@ -4,22 +4,22 @@
   align-items: center;
   justify-content: center;
   padding: 4px 12px;
-  background-color: #ffe4e4;
-  border: 1px solid #ff6b6b;
+  background-color: rgba(var(--ap-red-rgb), 0.1);
+  border: 1px solid var(--ap-red);
   border-radius: 2px;
   position: relative;
 }
 
 .product-badge.default {
-  background-color: #ffe4e4;
-  border-color: #ff6b6b;
-  color: #d61f1f;
+  background-color: rgba(var(--ap-red-rgb), 0.1);
+  border-color: var(--ap-red);
+  color: var(--ap-red);
 }
 
 .product-badge.highlight {
-  background-color: #ffebeb;
-  border-color: #e40000;
-  color: #e40000;
+  background-color: rgba(var(--ap-red-rgb), 0.08);
+  border-color: var(--ap-red);
+  color: var(--ap-red);
 }
 
 .badge-text {

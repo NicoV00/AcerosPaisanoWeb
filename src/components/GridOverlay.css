@@ -1,0 +1,30 @@
+/* Overlay de la grilla (Shift + G). Usa las mismas variables que el layout:
+   --gutter (margen lateral) y --grid-gap (separación entre columnas). */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  left: var(--gutter, 40px);
+  right: var(--gutter, 40px);
+  z-index: 100000;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--grid-gap, 20px);
+}
+
+.grid-overlay__col {
+  background: rgba(var(--ap-red-rgb), 0.12);
+  box-shadow: inset 1px 0 0 rgba(var(--ap-red-rgb), 0.45), inset -1px 0 0 rgba(var(--ap-red-rgb), 0.45);
+}
+
+@media (max-width: 899px) {
+  .grid-overlay {
+    left: 16px;
+    right: 16px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .grid-overlay__col:nth-child(n + 5) {
+    display: none;
+  }
+}

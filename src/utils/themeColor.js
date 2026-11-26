@@ -7,5 +7,10 @@ export function setThemeColor(color) {
     meta.setAttribute("name", "theme-color");
     document.head.appendChild(meta);
   }
-  meta.setAttribute("content", color);
+  // Browser chrome expects a resolved color, not a CSS custom property.
+  const token = /^var\((--[\w-]+)\)$/.exec(color);
+  const resolved = token
+    ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim()
+    : color;
+  if (resolved) meta.setAttribute("content", resolved);
 }

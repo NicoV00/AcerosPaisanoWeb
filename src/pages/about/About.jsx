@@ -5,34 +5,43 @@ import "./About.css";
 import { NavBar } from "../../components/navbar/navbar.jsx";
 import { Footer } from "../../components/footer/Footer.jsx";
 import { Box, Typography } from "@mui/material";
+import Seo from "../../components/Seo.jsx";
+import { aboutContent } from "../../data/aboutContent.js";
+import { blurReveal } from "../../utils/motion";
+import { Link } from "react-router-dom";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const content = [
-  {
-    title: "Nuestra forma de construir valor",
-    paragraphs: [
-      "Aceros Paisano nació en 2010 con una idea clara: aportar soluciones que generen valor en la construcción uruguaya.",
-      "Desde entonces, fuimos ampliando nuestra propuesta y desarrollando productos que permiten reducir tareas en obra, mejorar los tiempos de ejecución y brindar mayor previsibilidad a cada proyecto.",
-      "Esa búsqueda permanente de soluciones nos llevó a especializarnos en productos de acero con mayor grado de elaboración, adaptados a las exigencias de constructoras, industrias y profesionales de todo el país.",
-    ],
-  },
-  {
-    title: "Soluciones pensadas para cada proyecto",
-    paragraphs: [
-      "Proveemos y elaboramos soluciones de acero para diferentes etapas de la construcción: mallas electrosoldadas, acero cortado y doblado, armaduras de pilotes, pasadores, barras de acero y otros productos destinados a mejorar la eficiencia y el desempeño de cada obra.",
-      "Trabajamos junto a constructoras, ingenieros, arquitectos e industrias, acompañando proyectos de distintas escalas y complejidades.",
-    ],
-  },
-  {
-    title: "El valor del acero",
-    paragraphs: [
-      "Creemos que el verdadero valor del acero no está solamente en su resistencia, sino en todo lo que permite construir.",
-      "Por eso seguimos incorporando tecnología, desarrollando nuevos productos y buscando formas más eficientes de acompañar a nuestros clientes.",
-      "Porque cuando una solución mejora la productividad de una obra, también ayuda a impulsar el crecimiento de toda la construcción.",
-    ],
-  },
-];
+const content = aboutContent;
+
+/* Adorno del CTA: barras nervadas con la forma del isologo (tapa elíptica y
+   nervios en media luna cada 72u, lado derecho desfasado medio paso), de largo
+   variable, como arranques que salen del borde inferior. La central, en blanco. */
+const BAR_W = 165;
+const BAR_GAP = 64;
+const BAR_VIEW_H = 640;
+const BAR_TOPS = [230, 30, 140];
+const BAR_ACCENT = 1;
+const BAR_PITCH = 72;
+
+const rib = (ys, side) => {
+  // Nervio del isologo: baja pegado al borde y al final barre hacia adentro.
+  const m = (x) => (side < 0 ? BAR_W - x : x);
+  return `M${m(5)} ${ys}C${m(1)} ${ys + 55} ${m(18)} ${ys + 86} ${m(63)} ${ys + 102}C${m(30)} ${ys + 80} ${m(19)} ${ys + 60} ${m(18)} ${ys + 30}Q${m(18)} ${ys + 6} ${m(10)} ${ys - 3}Z`;
+};
+
+const brandBarPath = (length) => {
+  const parts = ["M3 29a79.5 28 0 1 0 159 0a79.5 28 0 1 0 -159 0Z"];
+  for (let y = 56; y < length; y += BAR_PITCH) parts.push(rib(y, 1));
+  for (let y = 44; y < length; y += BAR_PITCH) parts.push(rib(y, -1));
+  return parts.join("");
+};
+
+const BRAND_BARS = BAR_TOPS.map((top, i) => ({
+  x: i * (BAR_W + BAR_GAP),
+  top,
+  d: brandBarPath(BAR_VIEW_H - top + BAR_PITCH),
+}));
 
 const sections = [
   { content: content[0], video: "/videos/13.mp4", reverse: false },
@@ -47,6 +56,25 @@ export const About = () => {
   const titleRef = useRef(null);
   const taglineRef = useRef(null);
   const gridImgRef = useRef(null);
+  const ctaBarsRef = useRef(null);
+
+  // Barras del CTA: suben escalonadas desde el borde al entrar en pantalla.
+  useEffect(() => {
+    const root = ctaBarsRef.current;
+    if (!root) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.from(root.querySelectorAll("g"), {
+        yPercent: 60,
+        opacity: 0,
+        duration: 0.9,
+        ease: "power3.out",
+        stagger: 0.07,
+        scrollTrigger: { trigger: root, start: "top 85%", once: true },
+      });
+    }, root);
+    return () => ctx.revert();
+  }, []);
 
   // Guardamos SOLO los triggers creados acá
   const pinTriggersRef = useRef([]);
@@ -54,21 +82,6 @@ export const About = () => {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      if (titleRef.current) {
-        gsap.fromTo(
-          titleRef.current,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1.05, ease: "power3.out", delay: 0.12 }
-        );
-      }
-
-      if (taglineRef.current) {
-        gsap.fromTo(
-          taglineRef.current,
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1.0, ease: "power3.out", delay: 0.28 }
-        );
-      }
 
       if (gridImgRef.current) {
         // Revelado desde el centro: la imagen se descubre con un círculo
@@ -127,12 +140,18 @@ export const About = () => {
     };
   }, []);
 
+  // Aparición desde blur: título y bajada al cargar; el resto (títulos,
+  // párrafos, videos e imagen grande) a medida que entra en pantalla.
   useEffect(() => {
-    // Reveal overlay líneas eliminado a pedido del usuario (texto fijo blanco)
+    const cleanups = [];
+    blurReveal([titleRef.current, taglineRef.current], { immediate: true, delay: 0.12, stagger: 0.16, y: 0 }).then((c) => cleanups.push(c));
+    blurReveal(document.querySelectorAll(".about .reveal"), { stagger: 0.09 }).then((c) => cleanups.push(c));
+    return () => cleanups.forEach((c) => c());
   }, []);
 
   return (
     <section id="about" className="about">
+      <Seo path="/sobre-nosotros" />
       <NavBar />
 
       {/* HERO */}
@@ -181,7 +200,7 @@ export const About = () => {
         {/* Línea divisoria antes de la imagen grande */}
         <hr className="about-hero__divider" />
 
-        <div className="about-hero__media">
+        <div className="about-hero__media reveal">
           <img src="/images/aa.webp" alt="" />
         </div>
       </header>
@@ -198,7 +217,7 @@ export const About = () => {
             // tienen el video primero en el JSX, así que se invierte la columna)
             flexDirection={{ xs: section.reverse ? "column-reverse" : "column", md: "row" }}
             sx={{
-              backgroundColor: "black",
+              backgroundColor: "#000",
               minHeight: { xs: "auto", md: "80vh" },
               justifyContent: "space-between",
               // El contenido (video incluido) termina en la línea de margen
@@ -206,6 +225,9 @@ export const About = () => {
               boxSizing: "border-box",
             }}
           >
+            {/* Divisoria superior de la sección: elemento propio por encima del
+                contenido (un border-top quedaba tapado según el zoom/scroll) */}
+            <span className="about-panel__topline" aria-hidden="true" />
             {!section.reverse && (
               <Box width={{ xs: "100%", md: "50%" }} fontSize={"25px"}>
                 <Box
@@ -218,7 +240,7 @@ export const About = () => {
                   paddingX="calc(var(--headline-pad) - var(--margin-x))"
                 >
                   <Typography
-                    className="subtitle"
+                    className="subtitle reveal"
                     variant="h2"
                     fontSize={{ xs: "22px", md: "27px", xl: "36px" }}
                     sx={{ fontFamily: "Inter, sans-serif", fontWeight: 500 }}
@@ -231,6 +253,7 @@ export const About = () => {
                       <Typography
                         key={i}
                         component="p"
+                        className="reveal"
                         fontSize={{ xs: "16px", md: "19px", xl: "22px" }}
                         sx={{
                           color: "#fff",
@@ -253,6 +276,7 @@ export const About = () => {
               width={{ xs: "100%", md: "50%" }}
               height={{ xs: "350px", md: "760px" }}
               sx={{ overflow: "hidden" }}
+              className="reveal"
             >
               <video
                 autoPlay
@@ -278,7 +302,7 @@ export const About = () => {
                   paddingX="calc(var(--headline-pad) - var(--margin-x))"
                 >
                   <Typography
-                    className="subtitle"
+                    className="subtitle reveal"
                     variant="h2"
                     fontSize={{ xs: "22px", md: "27px", xl: "36px" }}
                     sx={{ fontFamily: "Inter, sans-serif", fontWeight: 500 }}
@@ -291,6 +315,7 @@ export const About = () => {
                       <Typography
                         key={i}
                         component="p"
+                        className="reveal"
                         fontSize={{ xs: "16px", md: "19px", xl: "22px" }}
                         sx={{
                           color: "#fff",
@@ -314,6 +339,47 @@ export const About = () => {
 
       {/* Línea final + espacio negro antes del footer */}
       <div className="about-footer-gap" aria-hidden="true" />
+
+      {/* Tarjeta roja: mensaje, acción y barras nervadas con la forma del isologo. */}
+      <section className="about-cta" aria-labelledby="about-cta-title">
+
+        <div className="about-cta__card">
+          <div className="about-cta__content">
+            <h2 id="about-cta-title" className="about-cta__title reveal">
+              Hablemos de
+              <br />
+              tu próxima obra.
+            </h2>
+            <p className="about-cta__description reveal">
+              Contanos qué necesita tu proyecto y te asesoramos para encontrar la solución en acero justa, a medida y en tiempo.
+            </p>
+            <div className="reveal">
+              <Link to="/contacto" className="about-cta__btn" onClick={() => window.scrollTo(0, 0)}>
+                Solicitar cotización
+                <svg className="about-cta__btn-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M3 8h9.5M8.5 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+          <div className="about-cta__graphic" ref={ctaBarsRef} aria-hidden="true">
+            <svg
+              viewBox={`0 0 ${BRAND_BARS.length * BAR_W + (BRAND_BARS.length - 1) * BAR_GAP} ${BAR_VIEW_H}`}
+              preserveAspectRatio="xMidYMax meet"
+              focusable="false"
+            >
+              {BRAND_BARS.map((bar, i) => (
+                <g key={bar.x} transform={`translate(${bar.x} ${bar.top})`}>
+                  <path
+                    className={`about-cta__bar${i === BAR_ACCENT ? " about-cta__bar--accent" : ""}`}
+                    d={bar.d}
+                  />
+                </g>
+              ))}
+            </svg>
+          </div>
+        </div>
+      </section>
 
       <Footer />
     </section>

@@ -2,7 +2,7 @@
 .welcome-overlay {
   position: fixed;
   inset: 0;
-  background: #000;
+  background: var(--ap-black);
   display: flex;
   justify-content: center;
   align-items: center;

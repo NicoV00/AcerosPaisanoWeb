@@ -47,7 +47,7 @@ const CloseIcon = () => (
 // Main container
 const CatalogueContainer = styled(Box)(({ theme }) => ({
   position: 'relative',
-  backgroundColor: '#000000',
+  backgroundColor: 'var(--ap-black)',
   color: '#ffffff',
   minHeight: '100vh',
   overflow: 'hidden',
@@ -62,7 +62,7 @@ const ViewToggleButton = styled(Button)(({ theme, active }) => ({
   fontSize: '0.85rem',
   letterSpacing: '0.03em',
   backgroundColor: active ? '#ffffff' : 'transparent',
-  color: active ? '#000000' : '#ffffff',
+  color: active ? 'var(--ap-black)' : '#ffffff',
   border: `1px solid ${active ? '#ffffff' : '#333333'}`,
   transition: 'all 0.25s ease',
   display: 'flex',
@@ -70,7 +70,7 @@ const ViewToggleButton = styled(Button)(({ theme, active }) => ({
   gap: '6px',
   '&:hover': {
     backgroundColor: active ? '#ffffff' : alpha('#ffffff', 0.1),
-    color: active ? '#000000' : '#ffffff',
+    color: active ? 'var(--ap-black)' : '#ffffff',
     borderColor: '#ffffff',
   },
 }));
@@ -149,11 +149,11 @@ const BrandLogo = styled('img')(({ theme }) => ({
 const ProductTitle = styled(Typography)(({ theme }) => ({
   fontSize: '1.40rem',
   fontWeight: 500,
-  color: '#e40000',
+  color: 'var(--ap-red)',
   letterSpacing: '0.04em',
   marginBottom: '10px',
   fontFamily: "'Archivo', sans-serif",
-  textShadow: '0 0 10px rgba(228, 0, 0, 0.4)',
+  textShadow: '0 0 10px rgba(var(--ap-red-rgb), 0.4)',
   textTransform: 'uppercase', // Changed to uppercase
   [theme.breakpoints.down('sm')]: {
     fontSize: '1.3rem',
@@ -179,7 +179,7 @@ const DescriptionList = styled('ul')(({ theme }) => ({
       top: '0.6em',
       width: '7px',
       height: '7px',
-      backgroundColor: '#e40000',
+      backgroundColor: 'var(--ap-red)',
       borderRadius: '50%',
     }
   }
@@ -203,7 +203,7 @@ const PriceTag = styled(Typography)(({ theme }) => ({
 
 // Minimalist action button
 const ActionButton = styled(Button)(({ theme }) => ({
-  backgroundColor: '#e40000',
+  backgroundColor: 'var(--ap-red)',
   color: '#ffffff',
   textTransform: 'none',
   borderRadius: '2px',
@@ -215,7 +215,7 @@ const ActionButton = styled(Button)(({ theme }) => ({
   transition: 'background-color 0.25s ease',
   minWidth: 'auto',
   '&:hover': {
-    backgroundColor: '#ff2222',
+    backgroundColor: 'var(--ap-red)',
     boxShadow: 'none',
   }
 }));
@@ -232,7 +232,7 @@ const StyledModal = styled(Modal)(({ theme }) => ({
 }));
 
 const ModalContent = styled(Box)(({ theme }) => ({
-  backgroundColor: '#0a0a0a',
+  backgroundColor: 'var(--ap-black)',
   color: '#ffffff',
   borderRadius: '4px',
   width: '90%',
@@ -278,11 +278,11 @@ const ModalHeader = styled(Box)(({ theme }) => ({
 const ModalTitle = styled(Typography)(({ theme }) => ({
   fontSize: '1.8rem',
   fontWeight: 500,
-  color: '#e40000',
+  color: 'var(--ap-red)',
   letterSpacing: '0.01em',
   fontFamily: "'Archivo', sans-serif",
   textAlign: 'center',
-  textShadow: '0 0 10px rgba(228, 0, 0, 0.3)',
+  textShadow: '0 0 10px rgba(var(--ap-red-rgb), 0.3)',
   textTransform: 'uppercase', // Changed to uppercase
   [theme.breakpoints.down('sm')]: {
     fontSize: '1.5rem',
@@ -846,7 +846,7 @@ export function Catalogue() {
                             top: '0.6em',
                             width: '7px',
                             height: '7px',
-                            backgroundColor: '#e40000',
+                            backgroundColor: 'var(--ap-red)',
                             borderRadius: '50%',
                           }
                         }
@@ -867,7 +867,7 @@ export function Catalogue() {
                           sx={{
                             fontSize: '0.9rem',
                             lineHeight: 1.7,
-                            color: '#d0d0d0',
+                            color: 'var(--ap-gray-10)',
                             whiteSpace: 'pre-line',
                             fontWeight: 300,
                             letterSpacing: '0.01em',
@@ -887,7 +887,7 @@ export function Catalogue() {
                     variant="contained"
                     disableElevation
                     sx={{
-                      backgroundColor: '#e40000',
+                      backgroundColor: 'var(--ap-red)',
                       color: 'white',
                       textTransform: 'none',
                       borderRadius: '2px',
@@ -896,7 +896,7 @@ export function Catalogue() {
                       padding: '8px 16px',
                       fontWeight: 400,
                       '&:hover': {
-                        backgroundColor: '#ff2222',
+                        backgroundColor: 'var(--ap-red)',
                       },
                       flex: isMobile ? 1 : 'auto'
                     }}

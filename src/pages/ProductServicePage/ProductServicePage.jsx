@@ -113,7 +113,7 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
   }, []);
 
   const handleImageClick = useCallback(() => {
-    navigate(`/${effectiveSlug}`);
+    navigate(`/productos/${effectiveSlug}`);
     window.scrollTo(0, 0);
   }, [navigate, effectiveSlug]);
 
@@ -151,7 +151,7 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
     document.body.classList.add('no-scroll');
 
     // Overlay oscuro: la UI del navegador acompaña mientras está abierto
-    setThemeColor('#000000');
+    setThemeColor('var(--ap-black)');
 
     return () => {
       document.body.classList.remove('no-scroll');
@@ -177,7 +177,7 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
         sx={{
           overflow: 'auto',
           overflowX: 'hidden',
-          backgroundColor: '#000000',
+          backgroundColor: 'var(--ap-black)',
           position: 'fixed',
           /* inset:0 cubre todo el viewport fijo; fijar height a 100dvh dejaba
              un hueco abajo por el que asomaba la página de atrás */
@@ -231,7 +231,7 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
           {productInfo.items.map((item, index) => (
             <Box key={index} sx={{ marginBottom: "32px", width: "100%" }}>
               {/* Image */}
-              <Box sx={{ paddingLeft: "12px", paddingRight: "12px", width: "100%", boxSizing: "border-box" }}>
+              <Box sx={{ paddingLeft: "16px", paddingRight: "16px", width: "100%", boxSizing: "border-box" }}>
                 <Box
                   component="img"
                   src={item.image}
@@ -266,35 +266,45 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
             </Box>
           ))}
 
-          {/* Go to Product Button at the end */}
+          {/* Ir al producto: mismo CTA que el hero (rojo plano, radio 3px,
+              Inter, con el cuadrado de la flecha al lado) */}
           <Box sx={{
-            paddingLeft: "12px",
-            paddingRight: "12px",
+            paddingLeft: "16px",
+            paddingRight: "16px",
             paddingTop: "20px",
             /* aire extra para la barra inferior de Safari */
             paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 120px)"
           }}>
-            <Link to={`/${effectiveSlug}`} style={{ textDecoration: "none", display: "block", width: "100%" }} >
-              <Typography
-                sx={{
-                  fontFamily: '"Geist Mono", monospace',
-                  fontSize: "12px",
-                  fontWeight: 500,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  color: "#000",
-                  backgroundColor: "#fff",
-                  width: "100%",
-                  textAlign: "center",
-                  padding: "16px 20px",
-                  borderRadius: "2px",
-                  boxSizing: "border-box",
-                  lineHeight: 1,
-                }}
-              >
-                Ir al Producto
-              </Typography>
-            </Link>
+            <Box
+              component={Link}
+              to={`/${effectiveSlug}`}
+              sx={{
+                display: "flex",
+                gap: "6px",
+                width: "100%",
+                textDecoration: "none",
+                "& > span": {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: "52px",
+                  borderRadius: "3px",
+                  background: "var(--ap-red)",
+                  color: "#fff",
+                  transition: "background-color 0.18s ease-out",
+                },
+                "&:active > span": { background: "var(--ap-red-hover)" },
+              }}
+            >
+              <Box component="span" sx={{ flex: 1, fontFamily: "'Inter', sans-serif", fontSize: "15px", fontWeight: 460, letterSpacing: "-0.005em" }}>
+                Ir al producto
+              </Box>
+              <Box component="span" aria-hidden="true" sx={{ width: "52px", flex: "none" }}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M2.5 11.5L10.6 3.4M4 3.4H10.6V10" stroke="currentColor" strokeWidth="1.6" />
+                </svg>
+              </Box>
+            </Box>
           </Box>
         </Box>
       </Box>

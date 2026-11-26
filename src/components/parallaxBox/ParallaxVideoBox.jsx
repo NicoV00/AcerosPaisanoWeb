@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Box, Typography } from "@mui/material";
+import { CUT_CLIP, CUT_VARS } from "../../utils/motion";
 
-export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLeft = "2%", titleBottom = "14%", height = "75vh", clipPath }) {
+export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLeft = "2%", titleBottom = "14%", height = "75vh", clipPath, cut = false }) {
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -26,7 +27,7 @@ export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLef
           }
         });
       },
-      { rootMargin: '100px', threshold: 0.1 }
+      { rootMargin: '600px', threshold: 0.1 }
     );
 
     if (containerRef.current) {
@@ -99,7 +100,7 @@ export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLef
         overflow: "hidden",
         marginLeft: "calc(50% - 50vw)",
         contain: "layout style",
-        clipPath: clipPath,
+        ...(cut ? { ...CUT_VARS, clipPath: CUT_CLIP } : { clipPath }),
       }}
     >
       {isVisible && (

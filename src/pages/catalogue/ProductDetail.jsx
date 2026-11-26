@@ -21,7 +21,7 @@ import gsap from "gsap";
 
 const PageContainer = styled(Box)(() => ({
   position: "relative",
-  backgroundColor: "#000000",
+  backgroundColor: "var(--ap-black)",
   color: "#ffffff",
   minHeight: "100vh",
   overflowX: "hidden", // ✅ evita corrimientos horizontales
@@ -77,11 +77,11 @@ const BrandLogo = styled("img")(({ theme }) => ({
 const ProductTitle = styled(Typography)(({ theme }) => ({
   fontSize: "2.25rem",
   fontWeight: 500,
-  color: "#e40000",
+  color: "var(--ap-red)",
   letterSpacing: "0.04em",
   marginBottom: 0,
   fontFamily: "'Archivo', sans-serif",
-  textShadow: "0 0 10px rgba(228, 0, 0, 0.35)",
+  textShadow: "0 0 10px rgba(var(--ap-red-rgb), 0.35)",
   textTransform: "uppercase",
   lineHeight: 1.05,
   minWidth: 0,
@@ -166,7 +166,7 @@ const ThumbButton = styled("button")(({ active }) => ({
   height: "54px",
   borderRadius: "2px",
   overflow: "hidden",
-  border: active ? "1px solid rgba(228,0,0,0.9)" : "1px solid rgba(255,255,255,0.14)",
+  border: active ? "1px solid rgba(var(--ap-red-rgb),0.9)" : "1px solid rgba(255,255,255,0.14)",
   background: "rgba(255,255,255,0.02)",
   padding: 0,
   cursor: "pointer",
@@ -209,7 +209,7 @@ const DescriptionList = styled("ul")(() => ({
       top: "0.62em",
       width: "6px",
       height: "6px",
-      backgroundColor: "#e40000",
+      backgroundColor: "var(--ap-red)",
       borderRadius: "50%",
     },
   },
@@ -288,7 +288,7 @@ const DatasheetRightLines = styled(Box)(() => ({
 }));
 
 const ContactButton = styled(Button)(({ theme }) => ({
-  backgroundColor: "#e40000",
+  backgroundColor: "var(--ap-red)",
   color: "#ffffff",
   textTransform: "none",
   borderRadius: "2px",
@@ -302,7 +302,7 @@ const ContactButton = styled(Button)(({ theme }) => ({
   width: "100%",
   maxWidth: "400px",
   "&:hover": {
-    backgroundColor: "#ff2222",
+    backgroundColor: "var(--ap-red)",
     boxShadow: "none",
   },
   [theme.breakpoints.down("sm")]: {
@@ -434,7 +434,7 @@ export function ProductDetail() {
           </BackButton>
 
           <Box sx={{ textAlign: "center", mt: 8 }}>
-            <Typography variant="h3" sx={{ color: "#e40000", mb: 2 }}>
+            <Typography variant="h3" sx={{ color: "var(--ap-red)", mb: 2 }}>
               Producto no encontrado
             </Typography>
             <Typography sx={{ color: "#ffffff", opacity: 0.7 }}>
@@ -580,7 +580,7 @@ export function ProductDetail() {
                 sx={{
                   fontSize: "0.98rem",
                   lineHeight: 1.7,
-                  color: "#d0d0d0",
+                  color: "var(--ap-gray-10)",
                   whiteSpace: "pre-line",
                   fontWeight: 300,
                   letterSpacing: "0.01em",

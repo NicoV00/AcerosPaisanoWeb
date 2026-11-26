@@ -102,7 +102,7 @@ export const HomeModal = ({ info, onClose }) => {
         width={"100%"}
         sx={{
           overflow: 'auto',
-          backgroundColor: '#000000',
+          backgroundColor: 'var(--ap-black)',
           position: 'fixed',
           inset: 0,
           paddingTop: 'env(safe-area-inset-top, 0px)',
@@ -192,7 +192,7 @@ export const HomeModal = ({ info, onClose }) => {
               sx={{
                 width: "100%",
                 padding: "14px",
-                backgroundColor: "#EE2737",
+                backgroundColor: "var(--ap-red)",
                 color: "#fff",
                 textAlign: "center",
                 borderRadius: "6px",
@@ -201,7 +201,7 @@ export const HomeModal = ({ info, onClose }) => {
                 cursor: "pointer",
                 transition: "background-color 0.3s ease",
                 "&:hover": {
-                  backgroundColor: "#d61f1f",
+                  backgroundColor: "var(--ap-red)",
                 }
               }}
               onClick={() => {

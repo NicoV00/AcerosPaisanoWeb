@@ -1,458 +1,177 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import Grid from "@mui/material/Grid";
-import Container from "@mui/material/Container";
+import { SITE } from "../../seo/siteSeo";
 
-const mapUrl =
+const PRODUCTS = [
+  ["Mallas electrosoldadas", "/productos/mallas-electrosoldadas"],
+  ["Mallas plegadas", "/productos/mallas-plegadas"],
+  ["Hierro cortado y doblado", "/productos/hierro-cortado-y-doblado"],
+  ["Armaduras de pilotes", "/productos/armaduras-de-pilotes"],
+  ["Pasadores", "/productos/pasadores"],
+  ["Trelizas", "/productos/trelizas"],
+  ["Barras conformadas", "/productos/barras-conformadas"],
+  ["Barras lisas", "/productos/barras-lisas"],
+];
+const COMPANY = [["Inicio", "/"], ["Empresa", "/sobre-nosotros"], ["Productos", "/productos"], ["Contacto", "/contacto"]];
+const LEGAL = [["Privacidad", "/privacidad"], ["Términos", "/terminos"]];
+const MAP_EMBED =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3280.1781069733797!2d-56.2442349109211!3d-34.70068739278997!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95a1cd0dee1b74d7%3A0x9d3355e7c66adcd2!2sAcerospaisano%20S.A.!5e0!3m2!1ses-419!2suy!4v1776969216181!5m2!1ses-419!2suy";
+const MAP_LINK = "https://www.google.com/maps/search/?api=1&query=Acerospaisano+S.A.+Ruta+5+km+25.500";
 
 export const Footer = () => {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const light = pathname.includes("productos") || pathname.includes("catalogo") || pathname.includes("detalle");
+  const videoRef = useRef(null);
+  const [loadVideo, setLoadVideo] = useState(false);
+  // el iframe del mapa se carga recién en el primer hover/foco de la dirección
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    if (!videoRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setLoadVideo(true); observer.disconnect(); }
+    }, { rootMargin: "600px" });
+    observer.observe(videoRef.current);
+    return () => observer.disconnect();
+  }, [pathname]);
 
-  // Rutas directas de detalle de producto (sin el prefijo /productos)
-  const productDetailSlugs = [
-    "mallas-electrosoldadas",
-    "mallas-plegadas",
-    "mallas-galvanizadas",
-    "hierro-cortado-y-doblado",
-    "barras-conformadas",
-    "barras-lisas",
-    "armaduras-de-pilotes",
-    "pasadores",
-    "trelizas",
-  ];
-
-  const isLightView =
-    location.pathname.includes("productos") ||
-    location.pathname.includes("catalogo") ||
-    location.pathname.includes("detalle") ||
-    productDetailSlugs.some((slug) => location.pathname.includes(slug));
-
-  const COLORS = {
-    // En vistas claras el footer no pinta fondo propio: deja pasar el de la página
-    canvasBg: isLightView ? "transparent" : "#000000",
-    cardBg: isLightView ? "#FFFFFF" : "#121212",
-    textPrimary: isLightView ? "#000000" : "#FFFFFF",
-    textSecondary: isLightView ? "#707070" : "rgba(255,255,255,0.5)",
-    accentRed: "#EE2737",
-    accentOrange: "#EE2737",
-    border: isLightView ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)",
+  const ink = light ? "var(--ap-black)" : "#fff";
+  const muted = light ? "var(--ap-gray-70)" : "rgba(255,255,255,0.5)";
+  const linkSx = {
+    display: "block", width: "fit-content", maxWidth: "100%", mb: "10px",
+    fontFamily: '"Inter", sans-serif', fontSize: { xs: "13px", md: "14px" },
+    fontWeight: 400, lineHeight: 1.4, textDecoration: "none", color: ink,
+    overflowWrap: "anywhere", transition: "color 0.18s ease",
+    "&:hover": { color: "var(--ap-red)" },
+    "&:focus-visible": { outline: "2px solid var(--ap-red)", outlineOffset: "3px" },
   };
-
-  // ✅ Inter para todos los textos normales (reemplaza Roboto)
-  const sansFontFamily =
-    '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-
-  // ✅ Geist Mono se mantiene SOLO para labels / monospace
-  const monoFontFamily =
-    '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
-
-  const monoStyle = {
-    fontFamily: monoFontFamily,
-    fontSize: "14px",
-    textTransform: "uppercase",
-    letterSpacing: "0.15em",
-    fontWeight: 500,
-    color: COLORS.textPrimary,
-    transition: "color 0.3s ease",
+  const labelSx = {
+    fontFamily: '"Geist Mono", monospace', fontSize: { xs: "10px", md: "11px" },
+    fontWeight: 500, lineHeight: 1.4, letterSpacing: "0.1em", textTransform: "uppercase",
+    color: muted, mb: "16px",
   };
-
-  const interBaseText = {
-    fontFamily: sansFontFamily,
-    color: COLORS.textPrimary,
-  };
-
-  /* ✅ mismos títulos (grisecitos, mismo tamaño) */
-  const sectionTitleMonoSx = {
-    ...monoStyle,
-    color: COLORS.textSecondary,
-    mb: 3,
-    fontSize: "14px",
-    fontWeight: 500,
-    letterSpacing: "0.14em",
-  };
-
-  /* ✅ hover rojo / active rojo */
-  const footerLinkHover = {
-    transition: "color 0.2s ease, opacity 0.2s ease",
-    "&:hover": {
-      color: COLORS.accentRed,
-      opacity: 1,
-    },
-    "&:focus-visible": {
-      color: COLORS.accentRed,
-      outline: "none",
-      opacity: 1,
-    },
-    "&:active": {
-      color: COLORS.accentRed,
-      opacity: 1,
-    },
-  };
-
-  const NavLink = ({ to, children }) => (
-    <Typography
-      component={Link}
-      to={to}
-      sx={{
-        ...interBaseText, // ✅ Inter
-        display: "block",
-        textDecoration: "none",
-        mb: 1.2,
-        fontSize: "15px",
-        fontWeight: 400,
-        lineHeight: 1.25,
-        ...footerLinkHover,
-      }}
-    >
-      {children}
-    </Typography>
-  );
-
-  const videoWrapSx = {
-    width: "220px",
-    height: "220px",
-    overflow: "hidden",
-    position: "relative",
-    isolation: "isolate",
-    borderRadius: "26px",
-    backgroundColor: COLORS.cardBg,
-    ...(isLightView
-      ? {
-        WebkitMaskImage:
-          "radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 64%, rgba(0,0,0,0) 78%)",
-        maskImage:
-          "radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 64%, rgba(0,0,0,0) 78%)",
-      }
-      : {
-        "&::after": {
-          content: '""',
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          background:
-            "radial-gradient(circle at 50% 50%, rgba(18,18,18,0) 55%, rgba(18,18,18,0.85) 100%)",
-        },
-      }),
-  };
-
-  const videoSx = {
-    width: "100%",
-    height: "100%",
-    objectFit: "contain",
-    backgroundColor: "transparent",
-    transform: "translateZ(0)",
-    willChange: "filter, opacity",
-    ...(isLightView
-      ? {
-        mixBlendMode: "multiply",
-        filter: "invert(1) grayscale(1) contrast(3.2) brightness(1.08)",
-        opacity: 0.999,
-      }
-      : {
-        mixBlendMode: "lighten",
-        filter: "grayscale(1) contrast(1.05) brightness(0.98)",
-        opacity: 0.72,
-      }),
-  };
-
-  /* ✅ contactos con hover rojo y SIN negrita + Inter */
-  const contactLinkSx = {
-    ...interBaseText, // ✅ Inter
-    display: "block",
-    fontSize: "14px",
-    textDecoration: "none",
-    fontWeight: 400,
-    lineHeight: 1.35,
-    ...footerLinkHover,
-  };
+  const internalLinks = (items) => items.map(([label, to]) => (
+    <Typography key={to} component={Link} to={to} onClick={() => window.scrollTo(0, 0)} sx={linkSx}>{label}</Typography>
+  ));
 
   return (
-    <Box
-      component="footer"
-      sx={{
-        bgcolor: COLORS.canvasBg,
-        py: { xs: 2, md: 2 },
-        transition: "background-color 0.6s ease",
-      }}
-    >
-      <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-        <Box
-          sx={{
-            bgcolor: COLORS.cardBg,
-            borderRadius: { xs: "8px", md: "12px" },
-            p: { xs: 3, sm: 4, md: 8, lg: 10 },
-            boxShadow: isLightView
-              ? "0 10px 40px rgba(0,0,0,0.03)"
-              : "0 10px 40px rgba(0,0,0,0.5)",
-            position: "relative",
-            border: `1px solid ${COLORS.border}`,
-            transition: "all 0.6s ease",
-          }}
-        >
-          {/* TOP HEADER */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 8 }}>
-            <Box
-              sx={{
-                width: 10,
-                height: 10,
-                bgcolor: COLORS.accentRed,
-                borderRadius: "50%",
-              }}
-            />
-            <Typography
-              sx={{
-                ...monoStyle, // ✅ Geist Mono
-                fontSize: "12px",
-                color: COLORS.textSecondary,
-              }}
-            >
-              SISTEMA INDUSTRIAL ACEROS PAISANO / 2026
+    <Box component="footer" className="site-footer" sx={{ background: light ? "transparent" : "#000", px: { xs: "16px", md: "var(--gutter, 40px)" }, pt: "16px", pb: { xs: "24px", md: "32px" } }}>
+      <Box className="site-footer__card" sx={{ background: light ? "#fff" : "#121212", borderRadius: { xs: "8px", md: "12px" }, px: { xs: "16px", sm: "32px", lg: "56px" }, pt: { xs: "36px", md: "72px" }, pb: { xs: "24px", md: "40px" }, color: ink }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: "8px", mb: { xs: "32px", lg: "64px" } }}>
+          <Box sx={{ width: "6px", height: "6px", flexShrink: 0, borderRadius: "50%", background: "var(--ap-red)" }} />
+          <Typography sx={{ ...labelSx, fontSize: { xs: "9px", sm: "11px" }, mb: 0 }}>Sistema industrial Aceros Paisano / 2026</Typography>
+        </Box>
+
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 4fr) minmax(0, 7fr)" }, gap: { xs: "40px", lg: "48px" } }}>
+          <Box className="site-footer__brand">
+            <Box className="site-footer__logo" sx={{ width: { xs: "112px", sm: "140px", lg: "164px" }, height: { xs: "112px", sm: "140px", lg: "164px" }, mb: { xs: "24px", lg: "40px" } }}>
+              {light ? (
+                <Box component="img" src="/images/logo-small.png" alt="" aria-hidden="true" loading="lazy" sx={{ height: "100%", width: "auto", filter: "brightness(0)", opacity: 0.4 }} />
+              ) : (
+                <Box component="video" ref={videoRef} src={loadVideo ? "/videos/Liquidlogo.mp4" : undefined} autoPlay loop muted playsInline preload="auto" aria-hidden="true" sx={{ display: "block", width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "lighten" }} />
+              )}
+            </Box>
+            <Typography component="p" className="site-footer__statement" sx={{ fontFamily: '"Inter", sans-serif', fontSize: { xs: "clamp(28px, 7.8vw, 34px)", sm: "40px", lg: "clamp(30px, 2.7vw, 42px)" }, fontWeight: 400, lineHeight: 1.02, letterSpacing: "-0.04em", m: 0 }}>
+              <Box component="span" sx={{ display: "block", whiteSpace: { sm: "nowrap" } }}>Construyendo el futuro</Box>
+              <Box component="span" sx={{ display: "block", whiteSpace: { sm: "nowrap" } }}>del acero en Uruguay</Box>
             </Typography>
           </Box>
 
-          <Grid container spacing={4}>
-            {/* LADO IZQUIERDO */}
-            <Grid item xs={12} md={6}>
-              <Typography
-                variant="h1"
+          <Box className="site-footer__links" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 1.2fr)" }, columnGap: { xs: "20px", lg: "24px" }, rowGap: "32px", alignContent: "start", pt: { lg: "20px" } }}>
+            <Box className="site-footer__company" component="nav" aria-label="Empresa">
+              <Typography component="h2" sx={labelSx}>Empresa</Typography>
+              {internalLinks(COMPANY)}
+            </Box>
+            <Box className="site-footer__products" component="nav" aria-label="Productos">
+              <Typography component="h2" sx={labelSx}>Productos</Typography>
+              {internalLinks(PRODUCTS)}
+            </Box>
+            <Box className="site-footer__contact" sx={{ gridColumn: { xs: "1 / -1", lg: "auto" } }}>
+              <Typography component="h2" sx={labelSx}>Contacto</Typography>
+              <Typography component="a" href="mailto:ventas@acerospaisano.com.uy" sx={{ ...linkSx, whiteSpace: "nowrap", overflowWrap: "normal" }}>ventas@acerospaisano.com.uy</Typography>
+              <Typography component="a" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer" sx={linkSx}>+598 99 914 939</Typography>
+              <Typography component="a" href={SITE.phoneHref} sx={linkSx}>2365 0000</Typography>
+              <Box
+                className="site-footer__address"
+                onMouseEnter={() => setMapReady(true)}
+                onFocus={() => setMapReady(true)}
                 sx={{
-                  ...interBaseText,
-                  fontSize: { xs: "2.05rem", sm: "2.55rem", md: "4.2rem" }, // 👈 achicado en mobile
-                  fontWeight: 400,
-                  lineHeight: { xs: 0.96, sm: 0.95, md: 0.95 },
-                  letterSpacing: { xs: "-0.035em", md: "-0.05em" }, // 👈 menos agresivo en mobile
-                  mb: { xs: 5, md: 6 },
-                  transition: "color 0.4s ease",
+                  position: "relative", width: "fit-content", mt: "20px",
+                  "@media (hover: hover) and (pointer: fine)": {
+                    "&:hover .site-footer__map, &:focus-within .site-footer__map": {
+                      opacity: 1, visibility: "visible", transform: "translateY(0) scale(1)",
+                      transition: "opacity 0.22s ease-out, transform 0.22s ease-out, visibility 0s",
+                    },
+                  },
                 }}
               >
-                Construyendo el futuro <br /> del acero en Uruguay
-              </Typography>
+                <Typography component="a" href={MAP_LINK} target="_blank" rel="noopener noreferrer" aria-label="Ruta 5 km 25.500, 18 de Mayo, Canelones. Abrir en Google Maps" sx={{ ...linkSx, color: muted, mb: 0 }}>
+                  Ruta 5 km 25.500<br />18 de Mayo, Canelones
+                </Typography>
 
-              <Box sx={videoWrapSx}>
+                {/* Mapa custom: aparece sobre la dirección al pasar el mouse; click abre Google Maps */}
                 <Box
-                  component="video"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  preload="auto"
+                  component="a"
+                  href={MAP_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={-1}
                   aria-hidden="true"
-                  sx={videoSx}
-                >
-                  <source src="/videos/Liquidlogo.mp4" type="video/mp4" />
-                </Box>
-              </Box>
-            </Grid>
-
-            {/* LADO DERECHO */}
-            <Grid item xs={12} md={6}>
-              <Grid container spacing={4} sx={{ mb: 8 }}>
-                <Grid item xs={6}>
-                  <Typography sx={sectionTitleMonoSx}>Navegación</Typography>
-                  <NavLink to="/">Inicio</NavLink>
-                  <NavLink to="/sobre-nosotros">Sobre Nosotros</NavLink>
-                  <NavLink to="/productos">Productos</NavLink>
-                  <NavLink to="/contacto">Contacto</NavLink>
-                </Grid>
-
-                <Grid item xs={6}>
-                  <Typography sx={sectionTitleMonoSx}>Catálogo</Typography>
-                  <NavLink to="/productos/mallas-electrosoldadas">
-                    Mallas Electrosoldadas
-                  </NavLink>
-                  <NavLink to="/productos/mallas-plegadas">
-                    Mallas Plegadas
-                  </NavLink>
-                  <NavLink to="/productos/hierro-cortado-y-doblado">
-                    Hierro cortado y doblado
-                  </NavLink>
-                  <NavLink to="/productos/armaduras-de-pilotes">Armaduras de Pilotes</NavLink>
-                  <NavLink to="/productos/pasadores">Pasadores</NavLink>
-                  <NavLink to="/productos/trelizas">Trelizas</NavLink>
-                  <NavLink to="/productos/barras-conformadas">Barras Conformadas</NavLink>
-                  <NavLink to="/productos/barras-lisas">Barras Lisas</NavLink>
-                </Grid>
-              </Grid>
-
-              {/* INFO CON LINKS DE CONTACTO */}
-              <Grid
-                container
-                spacing={2}
-                sx={{ pt: 4, borderTop: `1px solid ${COLORS.border}` }}
-              >
-                <Grid item xs={6}>
-                  <Typography sx={sectionTitleMonoSx}>Contactos</Typography>
-
-                  <Typography
-                    component="a"
-                    href="mailto:ventas@acerospaisano.com.uy"
-                    sx={contactLinkSx}
-                  >
-                    ventas@acerospaisano.com.uy
-                  </Typography>
-
-                  <Typography
-                    component="a"
-                    href="https://wa.me/59899914939"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    sx={{ ...contactLinkSx, mt: 0.5 }}
-                  >
-                    +598 99 914 939
-                  </Typography>
-
-                  <Typography
-                    component="a"
-                    href="tel:2365 0000"
-                    sx={contactLinkSx}
-                  >
-                    2365 0000
-                  </Typography>
-                </Grid>
-
-                <Grid
-                  item
-                  xs={6}
+                  className="site-footer__map"
                   sx={{
-                    textAlign: "right",
-                    position: "relative",
-                    cursor: "pointer",
-                    "&:hover .map-popover": {
-                      opacity: 1,
-                      visibility: "visible",
-                      transform: "translateY(0)",
-                    },
+                    position: "absolute", left: 0, bottom: "calc(100% + 14px)", zIndex: 5,
+                    display: { xs: "none", md: "block" },
+                    width: "300px", aspectRatio: "5 / 3", overflow: "hidden",
+                    borderRadius: "8px",
+                    background: light ? "var(--ap-gray-10)" : "#1c1c1c",
+                    border: light ? "1px solid rgba(var(--ap-black-rgb), 0.12)" : "1px solid rgba(255,255,255,0.1)",
+                    boxShadow: "0 18px 40px rgba(0,0,0,0.28)",
+                    opacity: 0, visibility: "hidden",
+                    transform: "translateY(6px) scale(0.98)", transformOrigin: "bottom left",
+                    transition: "opacity 0.15s ease-out, transform 0.15s ease-out, visibility 0s 0.15s",
+                    textDecoration: "none",
+                    "@media (prefers-reduced-motion: reduce)": { transform: "none !important" },
                   }}
                 >
-                  <Typography variant="h1" sx={{ ...sectionTitleMonoSx, textAlign: "right" }}>
-                    Planta Industrial
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      ...interBaseText, // ✅ Inter
-                      fontSize: "13px",
-                      color: COLORS.textSecondary,
-                      lineHeight: 1.35,
-                      mt: { xs: 1.5, md: 0 },
-                      transition: "color 0.2s ease",
-                      "&:hover": { color: COLORS.accentRed },
-                    }}
-                    variant="h1"
-                  >
-                    <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>
-                      Brigadier Gral. Fructuoso Rivera KM 25.500
-                      <br />
-                      15900 18 de Mayo, Departamento de Canelones
-                    </Box>
-                    <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>
-                      Brig. Gral. F. Rivera KM 25.500
-                      <br />
-                      18 de Mayo, Canelones
-                    </Box>
-                  </Typography>
-
-                  <Box
-                    className="map-popover"
-                    sx={{
-                      position: "absolute",
-                      bottom: "120%",
-                      right: 0,
-                      width: "300px",
-                      height: "180px",
-                      bgcolor: COLORS.cardBg,
-                      borderRadius: "20px",
-                      overflow: "hidden",
-                      boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
-                      opacity: 0,
-                      visibility: "hidden",
-                      transform: "translateY(10px)",
-                      transition: "all 0.4s ease",
-                      border: `1px solid ${COLORS.border}`,
-                      zIndex: 3,
-                    }}
-                  >
-                    <iframe
-                      src={mapUrl}
-                      width="100%"
-                      height="100%"
-                      style={{
-                        border: 0,
-                        filter: isLightView
-                          ? "grayscale(1)"
-                          : "invert(1) grayscale(1)",
-                      }}
+                  {mapReady && (
+                    <Box
+                      component="iframe"
+                      src={MAP_EMBED}
+                      title="Mapa de la planta de Aceros Paisano"
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"
-                      title="Mapa Aceros Paisano"
+                      sx={{
+                        display: "block", width: "100%", height: "calc(100% + 60px)", mt: "-30px", border: 0,
+                        pointerEvents: "none",
+                        filter: light ? "grayscale(1) contrast(1.05)" : "invert(0.92) grayscale(1) contrast(0.9)",
+                      }}
                     />
+                  )}
+                  {/* pin de marca sobre la planta */}
+                  <Box sx={{ position: "absolute", left: "50%", top: "50%", width: "12px", height: "12px", ml: "-6px", mt: "-6px", borderRadius: "50%", background: "var(--ap-red)", boxShadow: "0 0 0 5px rgba(var(--ap-red-rgb), 0.25)" }} />
+                  <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "space-between", alignItems: "center", px: "12px", py: "9px", background: light ? "#fff" : "#121212", borderTop: light ? "1px solid rgba(var(--ap-black-rgb), 0.08)" : "1px solid rgba(255,255,255,0.08)", fontFamily: '"Geist Mono", monospace', fontSize: "10px", fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: ink }}>
+                    <span>Planta industrial</span>
+                    <Box component="span" sx={{ color: "var(--ap-red)" }}>Abrir en Maps ↗</Box>
                   </Box>
-                </Grid>
-              </Grid>
-            </Grid>
-          </Grid>
-
-          {/* BOTTOM ROW */}
-          <Box
-            sx={{
-              mt: 12,
-              pt: 4,
-              borderTop: `1px solid ${COLORS.border}`,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              gap: 2,
-              flexWrap: { xs: "wrap", sm: "nowrap" },
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
-              <Box
-                sx={{
-                  width: "50px",
-                  height: "32px",
-                  backgroundImage:
-                    "url(https://upload.wikimedia.org/wikipedia/commons/f/fe/Flag_of_Uruguay.svg)",
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                  filter: isLightView
-                    ? "grayscale(1) opacity(0.2)"
-                    : "grayscale(1) brightness(2) opacity(0.3)",
-                }}
-              />
-              <Box>
-                <Typography
-                  sx={{
-                    ...monoStyle, // ✅ Geist Mono
-                    color: COLORS.accentOrange,
-                    fontSize: "13px",
-                    lineHeight: 1.2,
-                  }}
-                >
-                  FORJADO EN URUGUAY
-                  <br />
-                  PARA URUGUAY
-                </Typography>
+                </Box>
               </Box>
-            </Box>
-
-            <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
-              <Typography
-                sx={{
-                  ...monoStyle, // ✅ Geist Mono
-                  fontSize: "11px",
-                  color: COLORS.textSecondary,
-                }}
-                variant="h2"
-              >
-                ©2026 ACEROS PAISANO S.A.
-              </Typography>
             </Box>
           </Box>
         </Box>
-      </Container>
+
+        <Box className="site-footer__bottom" sx={{ mt: { xs: "48px", lg: "112px" }, display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", columnGap: "12px", rowGap: "12px" }}>
+          <Typography component="p" className="site-footer__copyright" sx={{ m: 0, textAlign: "left", fontFamily: '"Inter", sans-serif', fontSize: { xs: "10px", sm: "12px" }, fontWeight: 400, lineHeight: 1.6, color: muted }}>
+            <Box component="span" sx={{ whiteSpace: "nowrap" }}>© 2026 Aceros Paisano.</Box>{" "}
+            <Box component="span" sx={{ display: { xs: "block", sm: "inline" }, whiteSpace: "nowrap" }}>Derechos reservados.</Box>
+          </Typography>
+          <Box className="site-footer__legal" component="nav" aria-label="Legal" sx={{ display: "flex", gap: { xs: "12px", sm: "20px" }, ml: "auto" }}>
+            {LEGAL.map(([label, to]) => (
+              <Typography key={to} component={Link} to={to} onClick={() => window.scrollTo(0, 0)} sx={{ ...linkSx, fontSize: { xs: "11px", sm: "12px" }, color: muted, mb: 0, whiteSpace: "nowrap" }}>{label}</Typography>
+            ))}
+          </Box>
+        </Box>
+      </Box>
     </Box>
   );
 };

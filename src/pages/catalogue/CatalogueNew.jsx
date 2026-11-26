@@ -3,35 +3,29 @@ import { Container, useMediaQuery } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { NavBar } from "../../components/navbar/navbar.jsx";
 import { Footer } from "../../components/footer/Footer.jsx";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import Seo from "../../components/Seo.jsx";
 import gsap from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
 import "./CatalogueNew.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Íconos de vista: cuadrado redondeado; grilla = líneas cruzadas (4 celdas),
+// lista = líneas horizontales
 const GridViewIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-    <rect x="3" y="3" width="7" height="7" />
-    <rect x="14" y="3" width="7" height="7" />
-    <rect x="3" y="14" width="7" height="7" />
-    <rect x="14" y="14" width="7" height="7" />
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <rect x="2.75" y="2.75" width="14.5" height="14.5" rx="2.5" />
+    <line x1="10" y1="2.75" x2="10" y2="17.25" />
+    <line x1="2.75" y1="10" x2="17.25" y2="10" />
   </svg>
 );
 
 const ListViewIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="20"
-    height="20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    aria-hidden="true"
-  >
-    <line x1="4" y1="6" x2="20" y2="6" />
-    <line x1="4" y1="12" x2="20" y2="12" />
-    <line x1="4" y1="18" x2="20" y2="18" />
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <rect x="2.75" y="2.75" width="14.5" height="14.5" rx="2.5" />
+    <line x1="2.75" y1="7.6" x2="17.25" y2="7.6" />
+    <line x1="2.75" y1="12.4" x2="17.25" y2="12.4" />
   </svg>
 );
 
@@ -245,6 +239,63 @@ export function CatalogueNew() {
     []
   );
 
+  // Filtros: OR dentro de un grupo, AND entre grupos
+  const filterGroups = useMemo(
+    () => [
+      { key: "category", label: "Tipo de producto" },
+      { key: "availability", label: "Disponibilidad" },
+    ].map((g) => ({ ...g, options: [...new Set(products.map((p) => p[g.key]))] })),
+    [products]
+  );
+
+  const [filters, setFilters] = useState({ category: [], availability: [] });
+  const [query, setQuery] = useState("");
+  // Mobile: panel de filtros que se abre desde la barra fija de abajo
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKey = (e) => e.key === "Escape" && setFiltersOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [filtersOpen]);
+  const hasFilters = query.trim() !== "" || Object.values(filters).some((v) => v.length > 0);
+
+  // Búsqueda sin acentos ni mayúsculas, sobre nombre, código, categoría y textos
+  const normalize = (str) =>
+    (str || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+  const matchesQuery = useCallback(
+    (p) => {
+      const terms = normalize(query).split(/\s+/).filter(Boolean);
+      if (!terms.length) return true;
+      const haystack = normalize([p.title, p.code, p.category, p.description, p.extended, p.specs].join(" "));
+      return terms.every((t) => haystack.includes(t));
+    },
+    [query]
+  );
+
+  const matchesFilters = (p, skipKey) =>
+    Object.entries(filters).every(
+      ([key, values]) => key === skipKey || values.length === 0 || values.includes(p[key])
+    );
+
+  // Conteo facetado: cuántos productos quedarían al sumar esa opción
+  const optionCount = (key, value) =>
+    products.filter((p) => p[key] === value && matchesQuery(p) && matchesFilters(p, key)).length;
+
+  const toggleFilter = (key, value) =>
+    setFilters((prev) => ({
+      ...prev,
+      [key]: prev[key].includes(value) ? prev[key].filter((v) => v !== value) : [...prev[key], value],
+    }));
+
+  const resetFilters = () => {
+    setFilters({ category: [], availability: [] });
+    setQuery("");
+  };
+
+  const visibleProducts = products.filter((p) => matchesQuery(p) && matchesFilters(p));
+
   // Mobile siempre grid
   useEffect(() => {
     if (isMobile) setViewMode("grid");
@@ -281,7 +332,7 @@ export function CatalogueNew() {
     return () => ctx.revert();
   }, [viewMode]);
 
-  const goToProduct = useCallback((slug) => navigate(`/${slug}`), [navigate]);
+  const goToProduct = useCallback((slug) => navigate(`/productos/${slug}`), [navigate]);
 
   const onCardKeyDown = (e, slug) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -306,20 +357,254 @@ export function CatalogueNew() {
     setOpenExtended((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  return (
-    <div className="catalogue-wrapper is-light" ref={containerRef}>
-      <NavBar whiteBackground={true} disableInitialHidden={true} disableScrollHide={true} />
+  const renderPills = (p) => (
+    <>
+      <span className="pill pill-code">{p.code}</span>
+      <span className="pill pill-category">{p.category}</span>
+    </>
+  );
 
-      <section className="catalogue-header" style={{ marginTop: '40px' }}>
-        <Container maxWidth="xl">
-          <div className="catalogue-header-row">
-            <div>
-              <h4 ref={titleRef} className="catalogue-title">
-                Catálogo
-              </h4>
-              <p className="catalogue-subtitle">Soluciones industriales en acero para construcción</p>
+  const renderTitle = (p) => (
+    <h2 className="product-title">
+      {p.isClickable ? (
+        <Link
+          to={`/productos/${p.slug}`}
+          onClick={(e) => e.stopPropagation()}
+          style={{ color: "inherit", textDecoration: "none" }}
+        >
+          {p.title}
+        </Link>
+      ) : (
+        p.title
+      )}
+    </h2>
+  );
+
+  const renderIso = (p) => (
+    <img
+      src={`/images/iconos/${p.slug}.svg`}
+      alt=""
+      aria-hidden="true"
+      className="product-iso"
+      width="44"
+      height="44"
+      loading="lazy"
+    />
+  );
+
+  const renderActions = (p) => (
+    <>
+      <span className="availability-badge">{p.availability}</span>
+      {p.isClickable && (
+        <button type="button" className="view-details-btn" onClick={(e) => onViewDetailsClick(e, p.slug)}>
+          Ver detalles
+          <svg className="arrow" width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M2.5 11.5L10.6 3.4M4 3.4H10.6V10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="butt" strokeLinejoin="miter" />
+          </svg>
+        </button>
+      )}
+    </>
+  );
+
+  // Lista: sin card, la info queda suspendida al lado de la foto
+  const renderListItem = (p) => {
+    const isOpen = !!openExtended[p.id];
+    return (
+      <>
+        <div className="product-image-container">
+          <img src={p.image} alt={p.title} className="product-image" loading="lazy" />
+        </div>
+
+        <div className="product-content">
+          <div>
+            <div className="list-head">
+              {renderPills(p)}
+              {renderTitle(p)}
+              {renderIso(p)}
+            </div>
+            <p className="product-description">{p.description}</p>
+          </div>
+
+          <div className="list-foot">
+            <div className="list-spec">
+              <span className="row-label">Especificaciones</span>
+              <span className="row-value">{p.specs}</span>
             </div>
 
+            {p.isPrimary ? (
+              <div className="list-extended">
+                <button
+                  type="button"
+                  className={`list-extended-toggle ${isOpen ? "is-open" : ""}`}
+                  onClick={(e) => toggleExtended(e, p.id)}
+                  aria-expanded={isOpen}
+                  aria-controls={`extended-${p.id}`}
+                >
+                  <span className="row-label">Descripción extendida</span>
+                  <span className="toggle-x" aria-hidden="true" />
+                </button>
+                <div
+                  id={`extended-${p.id}`}
+                  className={`list-extended-panel ${isOpen ? "open" : ""}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div>
+                    <p className="extended-text">{p.extended}</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div />
+            )}
+
+            <div className="list-actions">{renderActions(p)}</div>
+          </div>
+        </div>
+      </>
+    );
+  };
+
+  const renderGridItem = (p) => {
+    const isOpen = !!openExtended[p.id];
+    return (
+      <>
+        <div className="product-image-container">
+          <img src={p.image} alt={p.title} className="product-image" loading="lazy" />
+        </div>
+
+        <div className="product-content">
+          <div>
+            <div className="product-header">
+              {renderPills(p)}
+              {renderIso(p)}
+            </div>
+            {renderTitle(p)}
+            <p className="product-description">{p.description}</p>
+
+            <div className="product-rows">
+              <div className="row">
+                <span className="row-label">Especificaciones</span>
+                <span className="row-value">{p.specs}</span>
+              </div>
+
+              {p.isPrimary && (
+                <>
+                  <div
+                    className={`row row-action toggle ${isOpen ? "is-open" : ""}`}
+                    onClick={(e) => toggleExtended(e, p.id)}
+                  >
+                    <span className="row-label">Descripción extendida</span>
+                    <span className="toggle-x" aria-hidden="true" />
+                  </div>
+
+                  <div
+                    id={`extended-${p.id}`}
+                    className={`extended-panel ${isOpen ? "open" : ""}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <p className="extended-text">{p.extended}</p>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="product-bottom">{renderActions(p)}</div>
+        </div>
+      </>
+    );
+  };
+
+  return (
+    <div className="catalogue-wrapper is-light" ref={containerRef}>
+      <Seo path="/productos" />
+      <NavBar whiteBackground={true} disableInitialHidden={true} />
+
+      <section className="catalogue-header">
+        <Container maxWidth="xl">
+          <h1 ref={titleRef} className="catalogue-title">
+            Catálogo
+          </h1>
+          <p className="catalogue-subtitle">Soluciones industriales en acero para construcción</p>
+        </Container>
+      </section>
+
+      <Container maxWidth="xl" className="catalogue-container">
+        <div className="catalogue-layout">
+          <aside
+            id="catalogue-filters"
+            className={`filters ${filtersOpen ? "is-open" : ""}`}
+            aria-label="Filtros del catálogo"
+          >
+            <div className="filters-head">
+              <span className="filters-title">Filtros</span>
+              <button type="button" className="filters-reset" onClick={resetFilters} disabled={!hasFilters}>
+                Limpiar
+              </button>
+            </div>
+
+            <div className="filter-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar por nombre o código"
+                aria-label="Buscar productos"
+              />
+              {query && (
+                <button type="button" className="filter-search-clear" onClick={() => setQuery("")} aria-label="Borrar búsqueda">
+                  <span className="toggle-x is-close" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {filterGroups.map((g) => (
+              <div className="filter-group" key={g.key}>
+                <span className="filter-group-label">{g.label}</span>
+                <div className="filter-options">
+                  {g.options.map((opt) => {
+                    const active = filters[g.key].includes(opt);
+                    const count = optionCount(g.key, opt);
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`filter-chip ${active ? "active" : ""}`}
+                        onClick={() => toggleFilter(g.key, opt)}
+                        aria-pressed={active}
+                        disabled={!active && count === 0}
+                      >
+                        {opt}
+                        <span className="filter-chip-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            <p className="filters-count">
+              Mostrando <strong>{visibleProducts.length}</strong> de <strong>{products.length}</strong> productos
+            </p>
+          </aside>
+
+          {/* Barra fija de filtros (solo mobile): + abre el panel, × lo cierra */}
+          <button
+            type="button"
+            className={`filters-bar ${filtersOpen ? "is-open" : ""}`}
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-controls="catalogue-filters"
+          >
+            <span>Filtros</span>
+            <span className="filters-bar-icon" aria-hidden="true" />
+          </button>
+
+          <div className="catalogue-main">
             {!isMobile && (
               <div className="view-controls">
                 <div className="view-toggle" aria-label="Cambiar vista del catálogo">
@@ -328,113 +613,50 @@ export function CatalogueNew() {
                     className={`toggle-btn ${viewMode === "list" ? "active" : ""}`}
                     onClick={() => setViewMode("list")}
                     aria-pressed={viewMode === "list"}
+                    aria-label="Vista lista"
+                    title="Lista"
                   >
                     <ListViewIcon />
-                    <span>Lista</span>
                   </button>
                   <button
                     type="button"
                     className={`toggle-btn ${viewMode === "grid" ? "active" : ""}`}
                     onClick={() => setViewMode("grid")}
                     aria-pressed={viewMode === "grid"}
+                    aria-label="Vista grilla"
+                    title="Grilla"
                   >
                     <GridViewIcon />
-                    <span>Grilla</span>
                   </button>
                 </div>
               </div>
             )}
+
+            <div ref={productsRef} className={`products-container ${viewMode}`}>
+              {visibleProducts.map((p) => (
+                <article
+                  key={p.id}
+                  className={`product-item ${!p.isClickable ? "not-clickable" : ""}`}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Ver ${p.title}`}
+                  onClick={() => p.isClickable && goToProduct(p.slug)}
+                  onKeyDown={(e) => onCardKeyDown(e, p.slug)}
+                >
+                  {viewMode === "list" ? renderListItem(p) : renderGridItem(p)}
+                </article>
+              ))}
+            </div>
+
+            {visibleProducts.length === 0 && (
+              <div className="catalogue-empty">
+                <p>No hay productos con esos filtros.</p>
+                <button type="button" className="filters-reset" onClick={resetFilters}>
+                  Limpiar filtros
+                </button>
+              </div>
+            )}
           </div>
-        </Container>
-      </section>
-
-      <Container maxWidth="xl" className="catalogue-container">
-        <div ref={productsRef} className={`products-container ${viewMode}`}>
-          {products.map((p) => {
-            const isOpen = !!openExtended[p.id];
-
-            return (
-              <article
-                key={p.id}
-                className={`product-item ${!p.isClickable ? "not-clickable" : ""}`}
-                role="link"
-                tabIndex={0}
-                aria-label={`Ver ${p.title}`}
-                onClick={() => p.isClickable && goToProduct(p.slug)}
-                onKeyDown={(e) => onCardKeyDown(e, p.slug)}
-              >
-                <div className="product-image-container">
-                  <img src={p.image} alt={p.title} className="product-image" loading="lazy" />
-                </div>
-
-                <div className="product-content">
-                  <div>
-
-                    <div className="product-header">
-                      <span className="pill pill-code">{p.code}</span>
-                      <span className="pill pill-category">{p.category}</span>
-                    </div>
-
-                    <h2 className="product-title">{p.title}</h2>
-                    <p className="product-description">{p.description}</p>
-
-                    <div className="product-rows">
-                      <div className="row">
-                        <span className="row-label">Especificaciones</span>
-                        <span className="row-value">{p.specs}</span>
-                      </div>
-
-                      {/* TEMPORALMENTE OCULTO - Ficha técnica
-                      {p.datasheet && (
-                        <div className="row row-action datasheet" onClick={(e) => onDatasheetClick(e, p.datasheet)}>
-                          <span className="row-label">Ficha técnica</span>
-                          <span className="row-icon-btn pdf">
-                            <img src="/images/image copy.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
-                          </span>
-                        </div>
-                      )}
-                      */}
-
-                      {p.isPrimary && (
-                        <>
-                          <div
-                            className={`row row-action toggle ${isOpen ? "is-open" : ""}`}
-                            onClick={(e) => toggleExtended(e, p.id)}
-                          >
-                            <span className="row-label">Descripción extendida</span>
-                            <span className="toggle-x" aria-hidden="true" />
-                          </div>
-
-                          <div
-                            id={`extended-${p.id}`}
-                            className={`extended-panel ${isOpen ? "open" : ""}`}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <p className="extended-text">{p.extended}</p>
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                  </div>
-                  {/* Stock + Ver detalles SIEMPRE MISMA FILA (también mobile) */}
-                  <div className="product-bottom">
-                    <span className="availability-badge">{p.availability}</span>
-
-                    {p.isClickable && (
-                      <button
-                        type="button"
-                        className="view-details-btn"
-                        onClick={(e) => onViewDetailsClick(e, p.slug)}
-                      >
-                        Ver detalles <span className="arrow" aria-hidden="true">→</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
         </div>
       </Container>
 

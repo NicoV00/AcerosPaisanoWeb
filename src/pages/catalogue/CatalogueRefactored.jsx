@@ -91,13 +91,13 @@ const products = [
 const CatalogueWrapper = styled(Box)`
   --font-sans: 'Europa Grotesk', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
   --font-mono: 'Geist Mono', 'SF Mono', monospace;
-  --bg: #000000;
+  --bg: var(--ap-black);
   --ink: #FFFFFF;
   --muted: rgba(255, 255, 255, 0.65);
   --tertiary: rgba(255, 255, 255, 0.45);
   --hair: rgba(255, 255, 255, 0.14);
   --hair2: rgba(255, 255, 255, 0.08);
-  --red: #E40000;
+  --red: var(--ap-red);
 
   background: var(--bg);
   color: var(--ink);
@@ -252,8 +252,8 @@ const PrimaryButton = styled(Button)`
   transition: all 0.3s ease;
 
   &:hover {
-    background: #CC0000;
-    border-color: #CC0000;
+    background: var(--ap-red);
+    border-color: var(--ap-red);
   }
 `;
 

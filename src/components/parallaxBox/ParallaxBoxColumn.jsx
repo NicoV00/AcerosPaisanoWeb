@@ -72,7 +72,7 @@ export default function ParallaxBoxColumn({ image, height = "60vh" }) {
         overflow: "hidden",
         position: "relative",
         borderRadius: "8px",
-        backgroundColor: "#f0f0f0",
+        backgroundColor: "var(--ap-gray-10)",
       }}
     >
       {isVisible && (

@@ -1,8 +1,17 @@
 User-agent: *
 Allow: /
 
-# Host
-Host: https://acerospaisano.com.uy
+# Buscadores con IA: permitidos explicitamente para que puedan citar y
+# recomendar el sitio (ChatGPT, Claude, Perplexity, Gemini).
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+Allow: /
 
-# Sitemap
 Sitemap: https://acerospaisano.com.uy/sitemap.xml

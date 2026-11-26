@@ -9,10 +9,10 @@ export const LoadingSpinner = () => {
         justifyContent: 'center',
         alignItems: 'center',
         minHeight: '100vh',
-        backgroundColor: '#000'
+        backgroundColor: 'var(--ap-black)'
       }}
     >
-      <CircularProgress sx={{ color: '#ff0000' }} />
+      <CircularProgress sx={{ color: 'var(--ap-red)' }} />
     </Box>
   );
 };

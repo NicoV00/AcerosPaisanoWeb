@@ -23,7 +23,7 @@ const products = [
       './images/doblado7.jpg',
       './images/doblado5.jpg'
     ],
-    color: '#b62129'
+    color: 'var(--ap-red-hover)'
   },
   {
     id: 'mallas-electro',
@@ -45,7 +45,7 @@ const products = [
       './images/mallas2.jpg',
       './images/mallas6.jpg'
     ],
-    color: '#000'
+    color: 'var(--ap-black)'
   },
   {
     id: 'barras',
@@ -67,7 +67,7 @@ const products = [
       './images/barras3.jpg',
       './images/barras5.jpg'
     ],
-    color: '#b62129'
+    color: 'var(--ap-red-hover)'
   },
   {
     id: 'mallas-plegadas',
@@ -89,7 +89,7 @@ const products = [
       './images/plegada3.jpg',
       './images/plegada6.jpg'
     ],
-    color: '#000'
+    color: 'var(--ap-black)'
   }
 ];
 
@@ -158,7 +158,7 @@ const ProductShowcase = () => {
         position: 'relative',
         minHeight: `${products.length * 150}vh`,
         width: '100%',
-        backgroundColor: '#000',
+        backgroundColor: 'var(--ap-black)',
       }}
     >
       {/* Sticky Container */}

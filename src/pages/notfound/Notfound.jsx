@@ -1,14 +1,52 @@
 import React from "react";
 import { Box, Typography, Button } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import { Helmet } from "react-helmet";
+// Mismos botones que el resto de la web (ver .cta-pill en ProductDetail.css)
+const pillBase = {
+  height: 38,
+  px: 2,
+  minWidth: "auto",
+  borderRadius: "3px",
+  border: "1px solid transparent",
+  fontFamily: "Inter, sans-serif",
+  fontSize: "0.875rem",
+  fontWeight: 560,
+  letterSpacing: "-0.005em",
+  textTransform: "none",
+  transition: "background 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease",
+  "&:active": { transform: "scale(0.98)" },
+};
+
+const pillPrimary = {
+  ...pillBase,
+  color: "#fff",
+  background: "var(--ap-red)",
+  boxShadow: "none",
+  "&:hover": {
+    background: "var(--ap-red-hover)",
+  },
+};
+
+// Sobre fondo negro: el gris claro de "Contactar ventas" invertido
+const pillSecondaryDark = {
+  ...pillBase,
+  color: "#fff",
+  background: "rgba(255, 255, 255, 0.1)",
+  "&:hover": { background: "rgba(255, 255, 255, 0.16)" },
+};
 
 export default function NotFound() {
   return (
+    <>
+      <Helmet>
+        <title>Página no encontrada | Aceros Paisano</title>
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
     <Box
       sx={{
         minHeight: "100dvh",
-        backgroundColor: "#000",
+        backgroundColor: "var(--ap-black)",
         color: "#fff",
         position: "relative",
         overflow: "hidden",
@@ -69,39 +107,12 @@ export default function NotFound() {
             una mejor experiencia.
           </Typography>
 
-          <Button
-            component={RouterLink}
-            to="/contacto"
-            endIcon={<ArrowDownwardIcon sx={{ fontSize: "13px !important" }} />}
-            sx={{
-              color: "#fff",
-              textTransform: "none",
-              fontFamily: "Inter, sans-serif",
-              fontSize: { xs: "12px", md: "12px", lg: "13px" },
-              fontWeight: 400,
-              p: 0,
-              minWidth: "auto",
-              borderRadius: 0,
-              justifyContent: "flex-start",
-              "& .MuiButton-endIcon": { ml: "4px" },
-              "&:hover": {
-                backgroundColor: "transparent",
-                opacity: 0.8,
-              },
-            }}
-          >
+          <Button component={RouterLink} to="/contacto" sx={pillSecondaryDark}>
             Contactar asistencia
+            <Box component="span" aria-hidden sx={{ ml: "6px", opacity: 0.6, fontSize: "16px", lineHeight: 1 }}>
+              ›
+            </Box>
           </Button>
-
-          {/* Línea fina tipo referencia */}
-          <Box
-            sx={{
-              mt: 0.7,
-              width: { xs: "96px", md: "150px", lg: "150px" },
-              height: "1px",
-              backgroundColor: "rgba(255,255,255,0.45)",
-            }}
-          />
         </Box>
 
         {/* =========================================================
@@ -176,29 +187,12 @@ export default function NotFound() {
             No Existe
           </Typography>
 
-          <Button
-            component={RouterLink}
-            to="/"
-            sx={{
-              mt: { xs: 1.6, md: 2.0 },
-              color: "rgba(255,255,255,0.95)",
-              textTransform: "none",
-              fontFamily: "Inter, sans-serif",
-              fontSize: { xs: "12px", md: "12px", lg: "13px" },
-              fontWeight: 400,
-              p: 0,
-              minWidth: "auto",
-              borderRadius: 0,
-              "&:hover": {
-                backgroundColor: "transparent",
-                opacity: 0.75,
-              },
-            }}
-          >
+          <Button component={RouterLink} to="/" sx={{ ...pillPrimary, mt: { xs: 2, md: 2.6 } }}>
             Volver al inicio
           </Button>
         </Box>
       </Box>
     </Box>
+    </>
   );
 }

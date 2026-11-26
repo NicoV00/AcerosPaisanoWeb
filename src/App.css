@@ -1,5 +1,32 @@
 .App {
+    /* Margen lateral de toda la web en escritorio: 40px fijos, como la
+       referencia (q-industrial). En mobile cada componente usa 16px. */
+    --gutter: 40px;
+    /* Grilla de 12 columnas (4 en mobile) entre márgenes; Shift+G la muestra */
+    --grid-gap: 20px;
     height: fit-content;
     min-height: 98vh;
-    background-color: black;
+    background-color: #000;
+}
+
+/* ============================================
+   CONTENIDO CONTENIDO (src/config/layout.js → CONTAINED_LAYOUT)
+   Los fondos siguen a sangre; solo el contenido se alinea a una columna centrada.
+   --gutter reemplaza al margen lateral 3.5vw de toda la web; sin la clase vale 3.5vw.
+   1152px = contenido de Container lg (1200 - 2×24), así todo alinea con catálogo y ficha.
+   ============================================ */
+.App.layout-contained {
+    --gutter: max(3.5vw, calc((100vw - 1152px) / 2));
+}
+
+/* Sobre nosotros usa su propio marco de líneas (--margin-x): lo alineamos a la misma columna */
+.App.layout-contained .about {
+    --margin-x: max(clamp(18px, 2vw, 32px), calc((100vw - 1200px) / 2));
+    --headline-pad: calc(var(--margin-x) + clamp(18px, 3vw, 48px));
+}
+
+@media (max-width: 899px) {
+    .App {
+        --grid-gap: 12px;
+    }
 }

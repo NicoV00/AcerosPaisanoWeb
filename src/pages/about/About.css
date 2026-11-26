@@ -10,8 +10,10 @@
      --margin-x:      distancia de las líneas de margen al borde de la página
      --headline-pad:  margen del texto de la frase principal (los textos de las
                       secciones se alinean a este mismo margen) */
-  --margin-x: clamp(18px, 2vw, 32px);
-  --headline-pad: clamp(18px, 6vw, 80px);
+  /* Regla de márgenes: las líneas que cubren el margen van en el margen de
+     la web (--gutter, 40px) y el contenido adentro suma ese mismo margen (80px) */
+  --margin-x: var(--gutter, 40px);
+  --headline-pad: calc(var(--gutter, 40px) * 2);
   --frame-line-color: rgba(255, 255, 255, 0.3);
   /* ✅ Imagen grande full-width: mismo espacio arriba (--media-mt) y abajo (--media-mb)
      respecto a las líneas divisorias. Definidas acá para que las use también la sub-section. */
@@ -19,8 +21,10 @@
   /* Sin espacio negro entre la imagen grande y la primera sección:
      el video queda pegado a la imagen y la divisoria (border-top del
      primer panel) hace de línea justo entre ambas. */
-  --media-mb: 0px;
+  /* mismo aire abajo de la imagen grande que arriba, antes de los videos */
+  --media-mb: var(--media-mt);
   --media-h: 84vh;
+  --subtext-offset: clamp(40px, 8vh, 100px);
 }
 
 /* =========================
@@ -48,7 +52,7 @@
      Menos = imagen más angosta. Las líneas v2/v3 y los puntos la siguen solos. */
   --img-w-ratio: 0.54;
   /* ✅ TAMAÑO DEL CORTE a 45° en los vértices: más px = más espacio negro */
-  --img-cut: 64px;
+  --img-cut: 64px; /* referencia del corte: el home usa el mismo (utils/motion.js) */
   /* ✅ CORRIMIENTO de la imagen hacia la izquierda. Se calcula solo para que
      la distancia v1→imagen (izquierda) sea IGUAL a imagen→línea de margen (derecha).
      Si querés forzarlo a mano, reemplazá todo el calc por un valor fijo (ej: 40px). */
@@ -125,7 +129,7 @@
   /* El texto sube (colgadura de 40px, igual que las secciones) pero el bloque
      conserva su alto: si no, la divisoria trepa y la imagen decorativa de la
      derecha termina montada sobre la foto grande. */
-  padding: 0 var(--headline-pad) calc(clamp(110px, 18vh, 190px) - 40px);
+  padding: 0 var(--headline-pad) calc(clamp(110px, 18vh, 190px) - 40px - var(--subtext-offset));
 }
 
 .about-hero__headline {
@@ -139,8 +143,8 @@
 }
 
 .about-hero__subtext {
-  /* misma colgadura que el resto de las secciones (40px bajo el título) */
-  margin: 40px 0 0;
+  /* Reserve the final position in layout; reveal must not override its offset. */
+  margin: calc(40px + var(--subtext-offset)) 0 0;
   max-width: 620px;
   font-family: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   font-weight: 400;
@@ -301,7 +305,18 @@
    y nunca desaparecen durante el scroll. */
 .about-sub-section .about-panel {
   position: relative;
-  border-top: 1px solid var(--frame-line-color);
+}
+
+/* Divisoria superior de cada sección, de lado a lado y siempre visible */
+.about-sub-section .about-panel__topline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--frame-line-color);
+  z-index: 7;
+  pointer-events: none;
 }
 
 .about-sub-section .about-panel::before,
@@ -330,10 +345,17 @@
   top: calc(-1 * var(--media-mb));
 }
 
-/* ✅ Mobile: sin sistema de líneas en las secciones */
+/* ✅ Mobile: mismo margen de 16px que la home y líneas divisorias
+   horizontales (sin las verticales de margen) como en la web */
 @media (max-width: 900px) {
+  .about {
+    --margin-x: 16px;
+    --headline-pad: 16px;
+  }
+
   .about-sub-section .about-panel {
-    border-top: none;
+    /* aire entre el video y la línea de la sección siguiente */
+    padding-bottom: 32px;
   }
 
   .about-sub-section .about-panel::before,
@@ -341,18 +363,27 @@
     display: none;
   }
 
+  /* Línea debajo de cada título, de margen a margen */
   .about-sub-section .subtitle::after {
-    display: none;
+    display: block;
+    left: 0;
+    right: 0;
   }
 
-  /* Apenas más aire arriba de cada título de sección */
   .about-sub-section .subtitle {
     margin-top: 18px;
+    padding-bottom: 14px;
+  }
+
+  /* Aire después del último video antes de la línea final */
+  .about-sub-section {
+    padding-bottom: 32px;
+    background: #000;
   }
 
   .about-footer-gap {
-    border-top: none;
-    height: 60px;
+    border-top: 1px solid var(--frame-line-color);
+    height: 64px;
   }
 }
 
@@ -461,6 +492,9 @@
 @media (max-width: 600px) {
   .about-hero {
     padding-top: 110px;
+    /* el padding cuenta dentro del alto minimo: si no, sobraban 110px debajo
+       de la imagen grande */
+    box-sizing: border-box;
   }
 
   .about-hero__top {
@@ -472,14 +506,182 @@
   }
 
   .about-hero__subtext {
+    margin-top: 40px;
+    transform: none;
     max-width: 100%;
     font-size: 14px;
   }
 
   .about-hero__media {
     margin-top: 36px;
-    margin-bottom: 0;
+    margin-bottom: 36px; /* mismo aire abajo que arriba */
     height: 42vh;
     min-height: 260px;
   }
+}
+
+/* =========================================================
+   HERO sobre la grilla de 12 columnas (Shift+G), desde 1101px
+   - v1 (cierre de la frase / inicio del bloque decorativo): columna 7
+   - imagen halftone: 3 columnas de ancho, centrada entre v1 y el margen derecho
+   - el bloque decorativo llega hasta el margen derecho
+   - la frase y la bajada quedan dentro de las columnas 1–6
+   ========================================================= */
+@media (min-width: 1101px) {
+  .about-hero {
+    /* ancho de 1 columna, en % del ancho del hero */
+    --cw: calc((100% - 2 * var(--gutter, 40px) - 11 * var(--grid-gap, 20px)) / 12);
+    --step: calc(var(--cw) + var(--grid-gap, 20px));
+  }
+
+  .about-hero__frameline--v1 {
+    right: auto;
+    left: calc(var(--gutter, 40px) + 6 * var(--step));
+  }
+
+  /* imagen centrada en el bloque: misma distancia a la línea v1 que al margen
+     derecho (queda a 1,5 columnas de cada lado) */
+  .about-hero__frameline--v2 {
+    right: auto;
+    left: calc(var(--gutter, 40px) + 7.5 * var(--step));
+  }
+
+  .about-hero__frameline--v3 {
+    right: auto;
+    left: calc(var(--gutter, 40px) + 7.5 * var(--step) + 3 * var(--cw) + 2 * var(--grid-gap, 20px));
+  }
+
+  .about-hero__gridDeco {
+    left: calc(var(--gutter, 40px) + 6 * var(--step));
+    right: var(--gutter, 40px);
+    width: auto;
+    /* adentro del bloque (6 columnas): la imagen mide 3 columnas y queda
+       centrada, con el mismo espacio a la izquierda (línea v1) y a la derecha (margen) */
+    --img-w: calc((100% - 5 * var(--grid-gap, 20px)) / 6 * 3 + 2 * var(--grid-gap, 20px));
+    --img-left: calc((100% - var(--img-w)) / 2);
+    --line-ext-right: calc(0px - var(--gutter, 40px));
+  }
+
+  .about-hero__top {
+    box-sizing: border-box;
+    max-width: calc(var(--gutter, 40px) + 6 * var(--cw) + 5 * var(--grid-gap, 20px));
+    padding-right: var(--grid-gap, 20px);
+  }
+}
+
+/* =========================================================
+   CTA final (antes del footer)
+   Tarjeta roja con la frase, el botón y barras nervadas con la forma
+   del isologo, como arranques cortados por el borde inferior. Negro de
+   marca; la central en blanco como acento.
+   ========================================================= */
+.about-cta {
+  position: relative;
+  z-index: 4;
+  background: #000;
+  padding: 0 var(--gutter, 40px) clamp(64px, 7vw, 104px);
+}
+
+.about-cta__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: stretch;
+  min-height: clamp(380px, 34vw, 460px);
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--ap-red);
+  color: #fff;
+  border-radius: 8px;
+}
+
+.about-cta__content {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  padding: clamp(32px, 4vw, 56px);
+}
+
+.about-cta__title {
+  margin: 0 0 20px;
+  font-family: "Inter", sans-serif;
+  font-size: clamp(40px, 4.6vw, 64px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.about-cta__description {
+  max-width: 420px;
+  margin: 0 0 28px;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+.about-cta__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 4px;
+  background: var(--ap-gray-10);
+  color: #231f20;
+  text-decoration: none;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 10px;
+  transition: background-color 0.18s ease-out, transform 0.18s ease-out;
+}
+
+.about-cta__btn-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 0.2s ease-out;
+}
+
+.about-cta__btn:hover { background: #fff; }
+.about-cta__btn:hover .about-cta__btn-arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .about-cta__btn-arrow { transition: none; }
+}
+.about-cta__btn:active { transform: scale(0.98); }
+.about-cta__btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+.about-cta__graphic {
+  position: relative;
+  pointer-events: none;
+}
+
+.about-cta__graphic svg {
+  position: absolute;
+  right: clamp(24px, 3vw, 48px);
+  bottom: 0;
+  width: calc(100% - clamp(24px, 3vw, 48px));
+  height: 92%;
+  overflow: visible;
+}
+
+.about-cta__bar { fill: var(--ap-black); }
+.about-cta__bar--accent { fill: #fff; }
+
+@media (max-width: 700px) {
+  .about-footer-gap { height: 64px; }
+  .about-cta { padding: 0 16px 64px; }
+  .about-cta__card { grid-template-columns: minmax(0, 1fr); }
+  .about-cta__content { padding: 28px 24px 0; }
+  .about-cta__card { min-height: 0; }
+  .about-cta__title { font-size: clamp(36px, 10vw, 44px); }
+  .about-cta__description { margin-bottom: 24px; }
+  .about-cta__graphic { margin-top: 32px; }
+  .about-cta__graphic { height: 240px; }
+  .about-cta__graphic svg { right: 24px; width: calc(100% - 48px); height: 100%; }
 }

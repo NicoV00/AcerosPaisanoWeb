@@ -23,13 +23,13 @@ const MainImageContainer = styled(Box)(({ theme }) => ({
   position: 'relative',
   width: '100%',
   aspectRatio: '16 / 10',
-  backgroundColor: '#f6f2ef',
+  backgroundColor: 'var(--ap-gray-10)',
   overflow: 'hidden',
   borderRadius: '8px',
   [theme.breakpoints.down('md')]: {
     aspectRatio: '4 / 3',
     borderRadius: '0',
-    backgroundColor: '#f6f2ef',
+    backgroundColor: 'var(--ap-gray-10)',
   }
 }));
 
@@ -50,7 +50,7 @@ const NavButton = styled(IconButton)(({ theme }) => ({
   top: '50%',
   transform: 'translateY(-50%)',
   backgroundColor: 'rgba(255, 255, 255, 0.9)',
-  color: 'rgba(11, 11, 11, 0.6)',
+  color: 'rgba(var(--ap-black-rgb), 0.6)',
   padding: '8px',
   zIndex: 2,
   transition: 'all 0.2s ease',
@@ -59,7 +59,7 @@ const NavButton = styled(IconButton)(({ theme }) => ({
   },
   '&:hover': {
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    color: 'rgba(11, 11, 11, 0.9)',
+    color: 'rgba(var(--ap-black-rgb), 0.9)',
   },
   '&.prev': {
     left: '12px',
@@ -79,7 +79,7 @@ const ProgressContainer = styled(Box)(({ theme }) => ({
   left: 0,
   right: 0,
   height: '3px',
-  backgroundColor: 'rgba(11, 11, 11, 0.1)',
+  backgroundColor: 'rgba(var(--ap-black-rgb), 0.1)',
   zIndex: 3,
   [theme.breakpoints.down('md')]: {
     height: '2px',
@@ -88,7 +88,7 @@ const ProgressContainer = styled(Box)(({ theme }) => ({
 
 const ProgressBar = styled(Box)(({ theme }) => ({
   height: '100%',
-  backgroundColor: '#d61f1f',
+  backgroundColor: 'var(--ap-red)',
   transition: 'width 0.1s linear',
 }));
 
@@ -102,7 +102,7 @@ const ImageCounter = styled(Box)(({ theme }) => ({
   padding: '4px 12px',
   fontFamily: '"Geist Mono", "SF Mono", monospace',
   fontSize: '11px',
-  color: 'rgba(11, 11, 11, 0.7)',
+  color: 'rgba(var(--ap-black-rgb), 0.7)',
   letterSpacing: '0.05em',
   zIndex: 2,
   [theme.breakpoints.down('md')]: {
@@ -127,17 +127,17 @@ const ThumbnailsContainer = styled(Box)(({ theme }) => ({
 const Thumbnail = styled(Box)(({ theme, active }) => ({
   flex: '0 0 100px',
   height: '70px',
-  backgroundColor: '#f6f2ef',
+  backgroundColor: 'var(--ap-gray-10)',
   overflow: 'hidden',
   cursor: 'pointer',
-  border: active ? '2px solid #d61f1f' : '2px solid rgba(11, 11, 11, 0.08)',
+  border: active ? '2px solid var(--ap-red)' : '2px solid rgba(var(--ap-black-rgb), 0.08)',
   borderRadius: '4px',
   opacity: active ? 1 : 0.7,
   transition: 'all 0.2s ease',
   position: 'relative',
   '&:hover': {
     opacity: 1,
-    borderColor: active ? '#d61f1f' : 'rgba(11, 11, 11, 0.2)',
+    borderColor: active ? 'var(--ap-red)' : 'rgba(var(--ap-black-rgb), 0.2)',
   },
   '& img': {
     width: '100%',

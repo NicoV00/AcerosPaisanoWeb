@@ -8,7 +8,7 @@
 }
 
 .interact:hover {
-  background-color: #EE2737 !important;
+  background-color: var(--ap-red) !important;
 }
 
 .interact-item {

@@ -8,9 +8,6 @@ import {
   FormControlLabel,
   Checkbox,
   Alert,
-  Select,
-  MenuItem,
-  ListItemText,
   useMediaQuery,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -18,8 +15,9 @@ import LocalPhoneOutlinedIcon from "@mui/icons-material/LocalPhoneOutlined";
 import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
-import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import * as emailjs from "emailjs-com";
+import { SITE } from "../../seo/siteSeo";
+import { trackEvent } from "../../utils/analytics";
 
 const servicesList = [
   "Estribos a Medida",
@@ -35,36 +33,106 @@ const servicesList = [
   "Otros",
 ];
 
+// Botones con el mismo lenguaje que el CTA de productos (.cta-pill en ProductDetail.css)
+const pillBase = {
+  height: 38,
+  px: 2,
+  borderRadius: "3px",
+  border: "1px solid transparent",
+  fontFamily: "'Inter', sans-serif",
+  fontSize: "0.875rem",
+  fontWeight: 560,
+  letterSpacing: "-0.005em",
+  textTransform: "none",
+  boxShadow: "none",
+  transition: "background 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease",
+  "&:active": { transform: "scale(0.98)" },
+};
+
+const pillPrimary = {
+  ...pillBase,
+  color: "#fff",
+  background: "var(--ap-red)",
+  boxShadow: "none",
+  "&:hover": {
+    background: "var(--ap-red-hover)",
+    boxShadow: "none",
+  },
+};
+
+// Botones secundarios: rectángulo con borde blanco fino sobre la foto
+const pillSecondary = {
+  ...pillBase,
+  height: 52,
+  px: 1.5,
+  borderRadius: "4px",
+  fontSize: "0.9rem",
+  fontWeight: 500,
+  color: "#fff",
+  background: "transparent",
+  boxShadow: "inset 0 0 0 1px rgba(241,241,241,0.45)",
+  "&:hover": { background: "#fff", color: "var(--ap-black)", boxShadow: "inset 0 0 0 1px #fff" },
+};
+
+// Cada fila arranca con una línea blanca llena de lado a lado (más presente,
+// como q-industrial) y lleva más aire
+const fieldSx = {
+  borderTop: "1px solid var(--ap-gray-10)",
+  pt: { xs: "16px", md: "18px" },
+  pb: { xs: "20px", md: "18px" },
+};
+
+// Fila en escritorio: etiqueta en el primer tercio y el campo en los otros
+// dos (en mobile la etiqueta va arriba)
+const rowOnGridSx = {
+  display: { md: "grid" },
+  gridTemplateColumns: { md: "minmax(0, 1fr) minmax(0, 2fr)" },
+  columnGap: { md: "var(--grid-gap, 20px)" },
+  alignItems: { md: "start" },
+  "& > :first-child": { gridColumn: { md: "1 / 2" }, pt: { md: "4px" } },
+  "& > :not(:first-child)": { gridColumn: { md: "2 / 3" } },
+};
+
 const labelStyle = {
-  fontFamily: "'Geist Mono', monospace",
-  color: "#8a8a8a",
-  fontSize: { xs: "0.62rem", md: "0.7rem" },
-  textTransform: "uppercase",
-  letterSpacing: "0.13em",
-  mb: 0.6,
+  fontFamily: "'Inter', sans-serif",
+  color: "#fff",
+  fontSize: { xs: "0.95rem", md: "1rem" },
+  fontWeight: 400,
   display: "block",
-  lineHeight: 1.4,
+  lineHeight: 1.3,
+};
+
+const errorSx = {
+  color: "var(--ap-red)",
+  fontSize: "0.78rem",
+  mt: 0.6,
+  fontFamily: "'Inter', sans-serif",
 };
 
 const textFieldStyle = {
-  "& .MuiInput-underline:before": { borderColor: "#d9d9d9" },
+  "& .MuiInput-underline:before": { borderColor: "rgba(230,230,230,0.45)" },
   "& .MuiInput-underline:hover:not(.Mui-disabled):before": {
-    borderColor: "#b5b5b5",
+    borderColor: "rgba(230,230,230,0.75)",
   },
-  "& .MuiInput-underline:after": { borderColor: "#EE2737" },
+  "& .MuiInput-underline:after": { borderColor: "var(--ap-red)" },
   "& input, & textarea": {
-    color: "#111",
-    fontSize: { xs: "0.92rem", md: "1rem" },
-    py: 0.6,
-    lineHeight: 1.5,
+    color: "#fff",
+    fontFamily: "'Inter', sans-serif",
+    fontSize: { xs: "1.2rem", md: "1.25rem" },
+    letterSpacing: "-0.02em",
+    py: { xs: 1, md: 0.9 },
+    lineHeight: 1.4,
   },
   "& input::placeholder, & textarea::placeholder": {
-    color: "#9a9a9a",
+    color: "rgba(255,255,255,0.45)",
     opacity: 1,
   },
+  // autocompletar de Chrome sin fondo amarillo/blanco
+  "& input:-webkit-autofill": {
+    WebkitTextFillColor: "#fff",
+    transition: "background-color 9999s ease-out",
+  },
 };
-
-const CARD_PAD_X = { xs: "22px", md: "40px" };
 
 const infoItems = [
   {
@@ -83,7 +151,7 @@ const infoItems = [
     lines: [
       {
         text: "+598 99 914 939 / 2365 0000",
-        href: "https://wa.me/59899914939",
+        href: SITE.whatsappHref,
       },
     ],
   },
@@ -103,11 +171,8 @@ const ContactComponent = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const navOffset = isMobile ? 68 : 88;
 
   const formRef = useRef(null);
-  const fileInputRef = useRef(null);
-  const [attachedFile, setAttachedFile] = useState(null);
 
   // Los campos de texto son no controlados: escribir no re-renderiza el
   // componente (evita trabajo de MUI por tecla y mejora el INP). Solo el
@@ -123,6 +188,11 @@ const ContactComponent = () => {
   });
 
   const [success, setSuccess] = useState(false);
+
+  const toggleService = (s) => {
+    setServices((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+    setErrors((prev) => (prev.services ? { ...prev, services: "" } : prev));
+  };
 
   useEffect(() => {
     emailjs.init("mG1zb3WhQquVBDEy5");
@@ -140,15 +210,11 @@ const ContactComponent = () => {
     const newErrors = {
       name: name.trim() === "" ? "Requerido" : "",
       email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Email inválido" : "",
-      services: services.length === 0 ? "Seleccione uno" : "",
-      agree: !agree ? "Debe aceptar" : "",
+      services: services.length === 0 ? "Elegí al menos uno" : "",
+      agree: !agree ? "Tenés que aceptar para enviar" : "",
     };
     setErrors(newErrors);
     if (Object.values(newErrors).some((x) => x !== "")) return;
-
-    const messageWithFile = attachedFile
-      ? `${message || "Sin mensaje"}\n\n[Adjuntó archivo: ${attachedFile.name}]`
-      : message || "Sin mensaje";
 
     const templateParams = {
       from_name: name,
@@ -156,7 +222,7 @@ const ContactComponent = () => {
       company: company || "No especificada",
       to_name: "Ventas Aceros Paisano",
       services: services.join(", "),
-      message: messageWithFile,
+      message: message || "Sin mensaje",
       agree: agree ? "Sí" : "No",
     };
 
@@ -168,13 +234,15 @@ const ContactComponent = () => {
         "mG1zb3WhQquVBDEy5"
       )
       .then(() => {
+        trackEvent("generate_lead", {
+          form_name: "contacto",
+          services: templateParams.services,
+        });
         setSuccess(true);
         formRef.current?.reset();
         setServices([]);
         setAgree(false);
         setErrors({ name: "", email: "", services: "", agree: "" });
-        setAttachedFile(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
       })
       .catch(() => alert("Error al enviar."));
   };
@@ -183,18 +251,21 @@ const ContactComponent = () => {
     <Box
       sx={{
         height: { xs: "auto", md: "100dvh" },
-        minHeight: { xs: `calc(100dvh - ${navOffset}px)`, md: "unset" },
+        // sin 100dvh en mobile: cambia al esconderse la barra del navegador y
+        // hacía "saltar" el contenido mientras se scrollea
+        minHeight: "unset",
         width: "100%",
         boxSizing: "border-box",
         position: "relative",
         color: "#fff",
         overflow: "hidden",
-        px: { xs: "16px", sm: "22px", md: "3.5vw" },
-        pt: { xs: "28px", sm: "34px", md: "104px" },
+        px: { xs: "16px", sm: "22px", md: "var(--gutter, 3.5vw)" },
+        // la foto arranca desde arriba de todo: logo y Menú flotan sobre ella
+        pt: { xs: "100px", sm: "106px", md: "104px" },
         pb: { xs: "28px", sm: "34px", md: "36px" },
         display: "flex",
-        alignItems: "center",
-        backgroundColor: "#0a0e14",
+        alignItems: { xs: "flex-start", md: "center" },
+        backgroundColor: "var(--ap-black)",
         backgroundImage:
           "linear-gradient(rgba(10, 14, 20, 0.6), rgba(10, 14, 20, 0.6)), url('/images/contactnew.webp')",
         backgroundSize: "cover",
@@ -207,10 +278,10 @@ const ContactComponent = () => {
           @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
           @import url('https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/mono.css');
           footer, .footer, #footer { display: none !important; }
-          body { margin: 0; padding: 0; background: #0a0e14; }
+          body { margin: 0; padding: 0; background: var(--ap-black); }
+          .contact { margin-top: 0 !important; }
           @media (min-width: 900px) {
             html, body, #root { overflow: hidden !important; height: 100%; }
-            .contact { margin-top: 0 !important; }
           }
         `}
       </style>
@@ -218,91 +289,44 @@ const ContactComponent = () => {
       <Grid
         container
         sx={{ width: "100%", margin: 0 }}
-        columnSpacing={{ xs: 0, md: 6 }}
+        columnSpacing={{ xs: 0, md: "var(--grid-gap, 20px)" }}
         rowSpacing={{ xs: 4, md: 0 }}
-        alignItems="center"
+        alignItems={{ xs: "center", md: "flex-start" }}
       >
         {/* IZQUIERDA — info */}
-        <Grid item xs={12} md={6}>
-          <Typography
-            sx={{
-              fontFamily: "'Geist Mono', monospace",
-              fontSize: { xs: "0.62rem", md: "0.72rem" },
-              letterSpacing: "0.18em",
-              color: "rgba(255,255,255,0.55)",
-              mb: { xs: 1, md: 1.6 },
-            }}
-          >
-            CONTACTO
-          </Typography>
-
+        {/* columnas 1–7 de la grilla (info) */}
+        <Grid item xs={12} md={7}>
           <Typography
             component="h1"
             sx={{
               fontFamily: "'Inter', sans-serif",
-              fontSize: { xs: "1.9rem", sm: "2.3rem", md: "3rem", lg: "3.5rem" },
+              fontSize: { xs: "2.7rem", sm: "2.6rem", md: "3rem", lg: "3.5rem" },
+              textWrap: "balance",
               fontWeight: 400,
-              lineHeight: 1.02,
+              lineHeight: { xs: 1.02, md: 1.08 },
               letterSpacing: "-0.04em",
-              mb: { xs: 1.5, md: 2.2 },
+              mb: { xs: 2.2, md: 3.2 },
             }}
           >
-            ¿Qué necesita tu próxima obra?
+            ¿Qué necesita tu
+            <Box component="br" sx={{ display: { xs: "inline", md: "none" } }} />
+            {" "}próxima obra?
           </Typography>
 
           <Typography
             sx={{
               fontFamily: "'Inter', sans-serif",
               fontSize: { xs: "0.95rem", md: "1.08rem" },
-              lineHeight: 1.65,
+              lineHeight: 1.75,
               color: "rgba(255,255,255,0.82)",
               maxWidth: "500px",
-              mb: { xs: 2, md: 2.6 },
+              mb: { xs: 3, md: 4 },
             }}
           >
-            Cada proyecto presenta desafíos diferentes. Contanos qué necesitas
+            Cada proyecto presenta desafíos diferentes. Contanos qué necesitás
             y te ayudamos a encontrar una solución de acero que permita
             optimizar tiempos, procesos y recursos.
           </Typography>
-
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 1.5,
-              mb: { xs: 2.5, md: 4 },
-            }}
-          >
-            {["Hablemos de tu proyecto", "Solicitar una cotización"].map(
-              (label) => (
-                <Button
-                  key={label}
-                  disableElevation
-                  onClick={() =>
-                    formRef.current?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "center",
-                    })
-                  }
-                  sx={{
-                    bgcolor: "#fff",
-                    color: "#111",
-                    borderRadius: 0,
-                    px: 2.4,
-                    py: 1.1,
-                    fontFamily: "'Geist Mono', monospace",
-                    fontWeight: 700,
-                    fontSize: { xs: "0.62rem", md: "0.7rem" },
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    "&:hover": { bgcolor: "#EE2737", color: "#fff" },
-                  }}
-                >
-                  {label}
-                </Button>
-              )
-            )}
-          </Box>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 2, md: 2.6 } }}>
             {infoItems.map((item) => (
@@ -317,8 +341,7 @@ const ContactComponent = () => {
                     justifyContent: "center",
                     bgcolor: "#fff",
                     color: "#111",
-                    borderRadius: "3px",
-                    boxShadow: "0 2px 10px rgba(0,0,0,0.25)",
+                    borderRadius: "7px",
                   }}
                 >
                   {item.icon}
@@ -327,9 +350,9 @@ const ContactComponent = () => {
                   <Typography
                     sx={{
                       fontFamily: "'Geist Mono', monospace",
-                      fontSize: { xs: "0.6rem", md: "0.68rem" },
+                      fontSize: { xs: "0.68rem", md: "0.74rem" },
                       letterSpacing: "0.14em",
-                      color: "rgba(255,255,255,0.6)",
+                      color: "rgba(255,255,255,0.65)",
                       mb: 0.3,
                     }}
                   >
@@ -346,12 +369,12 @@ const ContactComponent = () => {
                         sx={{
                           display: "block",
                           fontFamily: "'Inter', sans-serif",
-                          fontSize: { xs: "0.88rem", md: "0.96rem" },
+                          fontSize: { xs: "1rem", md: "1.1rem" },
                           lineHeight: 1.5,
                           color: "#fff",
                           textDecoration: "none",
                           transition: "color 0.2s",
-                          "&:hover": { color: "#EE2737" },
+                          "&:hover": { color: "var(--ap-red)" },
                         }}
                       >
                         {line.text}
@@ -361,7 +384,7 @@ const ContactComponent = () => {
                         key={line.text}
                         sx={{
                           fontFamily: "'Inter', sans-serif",
-                          fontSize: { xs: "0.88rem", md: "0.96rem" },
+                          fontSize: { xs: "1rem", md: "1.1rem" },
                           lineHeight: 1.5,
                           color: "#fff",
                         }}
@@ -376,57 +399,55 @@ const ContactComponent = () => {
           </Box>
         </Grid>
 
-        {/* DERECHA — card blanca con esquina inferior derecha cortada */}
-        <Grid item xs={12} md={6} sx={{ display: "flex", justifyContent: { md: "flex-end" } }}>
+        {/* DERECHA — formulario sin card, directo sobre la foto con textura:
+            campos separados por líneas, productos como grilla de botones */}
+        {/* columnas 8–12 de la grilla (formulario) */}
+        <Grid item xs={12} md={5} sx={{ display: "flex", justifyContent: { md: "flex-end" } }}>
           <Box
             component="form"
             ref={formRef}
             onSubmit={handleSubmit}
             noValidate
+            data-lenis-prevent={isMobile ? undefined : true}
             sx={{
-              bgcolor: "#fff",
-              color: "#111",
+              color: "#fff",
               width: "100%",
-              maxWidth: { md: "620px" },
-              mr: { md: "26px" },
+              // columnas 7–12 de la grilla (todo el ancho de la columna derecha)
+              maxWidth: "none",
               boxSizing: "border-box",
-              px: CARD_PAD_X,
-              pt: { xs: "26px", md: "32px" },
-              pb: { xs: "40px", md: "54px" },
-              overflow: "hidden",
-              clipPath: {
-                xs: "polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%)",
-                md: "polygon(0 0, 100% 0, 100% calc(100% - 36px), calc(100% - 36px) 100%, 0 100%)",
-              },
+              // en escritorio la vista no scrollea: el form scrollea adentro si no entra
+              maxHeight: { md: "calc(100dvh - 140px)" },
+              overflowY: { md: "auto" },
+              scrollbarWidth: "none",
+              "&::-webkit-scrollbar": { display: "none" },
             }}
           >
-            <Typography
+            <Box
               sx={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: { xs: "1.05rem", md: "1.22rem" },
-                fontWeight: 600,
-                whiteSpace: { md: "nowrap" },
-                letterSpacing: "-0.02em",
-                color: "#111",
-                mb: 0.8,
+                ...rowOnGridSx,
+                display: { xs: "flex", md: "grid" },
+                alignItems: { xs: "baseline", md: "end" },
+                justifyContent: "space-between",
+                gap: { xs: 2, md: undefined },
+                pb: { xs: "16px", md: "18px" },
+                "& > :first-child": { gridColumn: { md: "1 / 2" } },
               }}
             >
-              Compartinos los principales datos de tu proyecto
-            </Typography>
-
-            <Typography
-              sx={{
-                fontFamily: "'Inter', sans-serif",
-                fontSize: { xs: "0.82rem", md: "0.9rem" },
-                lineHeight: 1.5,
-                color: "#666",
-                maxWidth: { md: "380px" },
-                mb: { xs: 2, md: 2.4 },
-              }}
-            >
-              Nuestro equipo se pondrá en contacto para orientarte sobre la
-              solución más adecuada.
-            </Typography>
+              <Typography
+                sx={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: { xs: "1.6rem", md: "1.85rem" },
+                  fontWeight: 400,
+                  letterSpacing: "-0.02em",
+                  lineHeight: 1.1,
+                }}
+              >
+                Escribinos
+              </Typography>
+              <Typography sx={{ fontFamily: "'Inter', sans-serif", fontSize: "0.9rem", whiteSpace: "nowrap", color: "rgba(255,255,255,0.75)" }}>
+                *Campos obligatorios
+              </Typography>
+            </Box>
 
             {success && (
               <Alert
@@ -434,315 +455,161 @@ const ContactComponent = () => {
                 sx={{
                   mb: 2,
                   bgcolor: "transparent",
-                  color: "#EE2737",
-                  border: "1px solid #EE2737",
-                  borderRadius: 0,
+                  color: "#fff",
+                  border: "1px solid rgba(255,255,255,0.5)",
+                  borderRadius: "3px",
                   py: 0.2,
-                  "& .MuiAlert-message": {
-                    fontFamily: "'Geist Mono', monospace",
-                    fontSize: "0.74rem",
-                    letterSpacing: "0.05em",
-                  },
+                  "& .MuiAlert-icon": { color: "var(--ap-red)" },
+                  "& .MuiAlert-message": { fontFamily: "'Inter', sans-serif", fontSize: "0.9rem" },
                 }}
               >
-                ¡ENVIADO!
+                ¡Consulta enviada! Te respondemos a la brevedad.
               </Alert>
             )}
 
-            <Grid
-              container
-              columnSpacing={{ xs: 1.5, md: 2 }}
-              rowSpacing={{ xs: 1.5, md: 1.6 }}
-            >
-              <Grid item xs={12} sm={6}>
-                <Typography sx={labelStyle}>NOMBRE</Typography>
-                <TextField
-                  fullWidth
-                  variant="standard"
-                  placeholder="Nombre"
-                  name="name"
-                  defaultValue=""
-                  error={!!errors.name}
-                  sx={textFieldStyle}
-                />
-                {!!errors.name && (
-                  <Typography
-                    sx={{
-                      color: "#EE2737",
-                      fontSize: "0.68rem",
-                      mt: 0.3,
-                      fontFamily: "'Geist Mono', monospace",
-                    }}
-                  >
-                    {errors.name}
-                  </Typography>
-                )}
-              </Grid>
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-name" sx={labelStyle}>Nombre*</Typography>
+              <TextField id="cf-name" fullWidth variant="standard" placeholder="Tu nombre" name="name" defaultValue="" error={!!errors.name} sx={textFieldStyle} />
+              {!!errors.name && <Typography sx={errorSx}>{errors.name}</Typography>}
+            </Box>
 
-              <Grid item xs={12} sm={6}>
-                <Typography sx={labelStyle}>EMAIL</Typography>
-                <TextField
-                  fullWidth
-                  variant="standard"
-                  placeholder="Email"
-                  name="email"
-                  defaultValue=""
-                  error={!!errors.email}
-                  sx={textFieldStyle}
-                />
-                {!!errors.email && (
-                  <Typography
-                    sx={{
-                      color: "#EE2737",
-                      fontSize: "0.68rem",
-                      mt: 0.3,
-                      fontFamily: "'Geist Mono', monospace",
-                    }}
-                  >
-                    {errors.email}
-                  </Typography>
-                )}
-              </Grid>
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-email" sx={labelStyle}>Email*</Typography>
+              <TextField id="cf-email" fullWidth variant="standard" placeholder="tu@email.com" name="email" type="email" defaultValue="" error={!!errors.email} sx={textFieldStyle} />
+              {!!errors.email && <Typography sx={errorSx}>{errors.email}</Typography>}
+            </Box>
 
-              <Grid item xs={12}>
-                <Typography sx={labelStyle}>EMPRESA</Typography>
-                <TextField
-                  fullWidth
-                  variant="standard"
-                  placeholder="Opcional"
-                  name="company"
-                  defaultValue=""
-                  sx={textFieldStyle}
-                />
-              </Grid>
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-company" sx={labelStyle}>Empresa</Typography>
+              <TextField id="cf-company" fullWidth variant="standard" placeholder="Nombre de la empresa (opcional)" name="company" defaultValue="" sx={textFieldStyle} />
+            </Box>
 
-              <Grid item xs={12}>
-                <Typography sx={labelStyle}>PRODUCTOS Y SERVICIOS</Typography>
-                <Select
-                  multiple
-                  fullWidth
-                  displayEmpty
-                  variant="standard"
-                  name="services"
-                  value={services}
-                  onChange={(e) => setServices(e.target.value)}
-                  error={!!errors.services}
-                  IconComponent={KeyboardArrowDownRoundedIcon}
-                  renderValue={(selected) =>
-                    selected.length === 0 ? (
-                      <span style={{ color: "#9a9a9a" }}>
-                        Seleccioná uno o varios
-                      </span>
-                    ) : (
-                      selected.join(", ")
-                    )
-                  }
-                  MenuProps={{
-                    disableScrollLock: true,
-                    transitionDuration: 260,
-                    anchorOrigin: { vertical: "bottom", horizontal: "left" },
-                    transformOrigin: { vertical: "top", horizontal: "left" },
-                    PaperProps: {
-                      elevation: 0,
-                      sx: {
-                        mt: 1,
-                        borderRadius: "6px",
-                        border: "1px solid #ececec",
-                        boxShadow: "0 12px 34px rgba(0,0,0,0.14)",
-                        maxHeight: 300,
-                        "& .MuiList-root": { py: 0.5 },
-                        "& .MuiMenuItem-root": {
-                          fontFamily: "'Inter', sans-serif",
-                          fontSize: "0.9rem",
-                          py: 1,
-                          transition: "background-color 0.18s ease",
-                          "&:hover": { bgcolor: "#f5f5f5" },
-                          "&.Mui-selected": { bgcolor: "#fbeaec" },
-                          "&.Mui-selected:hover": { bgcolor: "#f7dfe2" },
-                        },
-                      },
-                    },
-                  }}
-                  sx={{
-                    "&:before": { borderColor: "#d9d9d9" },
-                    "&:hover:not(.Mui-disabled):before": { borderColor: "#b5b5b5" },
-                    "&:after": { borderColor: "#EE2737" },
-                    "& .MuiSelect-select": {
-                      color: "#111",
-                      fontFamily: "'Inter', sans-serif",
-                      fontSize: { xs: "0.92rem", md: "1rem" },
-                      py: 0.6,
-                    },
-                    "& .MuiSelect-icon": {
-                      color: "#888",
-                      transition: "transform 0.28s ease",
-                    },
-                    "& .MuiSelect-icon.MuiSelect-iconOpen": {
-                      transform: "rotate(180deg)",
-                    },
-                  }}
-                >
-                  {servicesList.map((s) => (
-                    <MenuItem key={s} value={s}>
-                      <Checkbox
-                        checked={services.includes(s)}
-                        size="small"
-                        sx={{
-                          p: 0.5,
-                          mr: 1,
-                          color: "#ccc",
-                          "&.Mui-checked": { color: "#EE2737" },
-                        }}
-                      />
-                      <ListItemText primary={s} />
-                    </MenuItem>
-                  ))}
-                </Select>
-                {!!errors.services && (
-                  <Typography
-                    sx={{
-                      color: "#EE2737",
-                      fontSize: "0.68rem",
-                      mt: 0.3,
-                      fontFamily: "'Geist Mono', monospace",
-                    }}
-                  >
-                    {errors.services}
-                  </Typography>
-                )}
-              </Grid>
-
-              <Grid item xs={12}>
-                <Typography sx={labelStyle}>MENSAJE</Typography>
-                <TextField
-                  fullWidth
-                  variant="standard"
-                  placeholder="Descripción del proyecto..."
-                  name="message"
-                  multiline
-                  rows={2}
-                  defaultValue=""
-                  sx={{ ...textFieldStyle, "& textarea": { resize: "none" } }}
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <Typography sx={labelStyle}>
-                  ADJUNTAR PLANO, LISTADO O ARCHIVO (OPCIONAL)
-                </Typography>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                  <Button
-                    disableElevation
-                    onClick={() => fileInputRef.current?.click()}
-                    sx={{
-                      border: "1px solid #d9d9d9",
-                      borderRadius: 0,
-                      color: "#111",
-                      px: 1.8,
-                      py: 0.6,
-                      fontFamily: "'Geist Mono', monospace",
-                      fontSize: "0.62rem",
-                      letterSpacing: "0.08em",
-                      "&:hover": { borderColor: "#EE2737", bgcolor: "transparent" },
-                    }}
-                  >
-                    SELECCIONAR ARCHIVO
-                  </Button>
-                  <Typography
-                    sx={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontSize: "0.8rem",
-                      color: attachedFile ? "#111" : "#9a9a9a",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {attachedFile ? attachedFile.name : "Ningún archivo seleccionado"}
-                  </Typography>
-                </Box>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.dwg,.dxf,.xls,.xlsx,.doc,.docx,.png,.jpg,.jpeg,.zip"
-                  style={{ display: "none" }}
-                  onChange={(e) => setAttachedFile(e.target.files?.[0] || null)}
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <FormControlLabel
-                  sx={{ ml: -0.45, mr: 0 }}
-                  control={
-                    <Checkbox
-                      size="small"
+            {/* En escritorio el form ocupa 5 columnas de la grilla: la etiqueta va
+                en la 1ª y los botones en las 4 restantes, cada uno de 2 columnas */}
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography sx={labelStyle}>Productos y servicios*</Typography>
+              <Box
+                role="group"
+                aria-label="Productos y servicios"
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "6px",
+                  mt: { xs: 1.2, md: 0 },
+                }}
+              >
+                {servicesList.map((s) => {
+                  const on = services.includes(s);
+                  return (
+                    <Box
+                      key={s}
+                      component="button"
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleService(s)}
                       sx={{
-                        color: "#bbb",
-                        p: 0.5,
-                        "&.Mui-checked": { color: "#EE2737" },
-                      }}
-                      checked={agree}
-                      onChange={(e) => setAgree(e.target.checked)}
-                      name="agree"
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        color: errors.agree ? "#EE2737" : "#888",
-                        fontFamily: "'Geist Mono', monospace",
-                        fontSize: { xs: "0.54rem", md: "0.6rem" },
+                        minHeight: 52,
+                        px: 1.5,
+                        border: 0,
+                        borderRadius: "4px",
+                        background: on ? "#fff" : "transparent",
+                        color: on ? "var(--ap-black)" : "#fff",
+                        boxShadow: on ? "none" : "inset 0 0 0 1px rgba(241,241,241,0.45)",
+                        fontFamily: "'Inter', sans-serif",
+                        fontSize: { xs: "0.88rem", md: "0.9rem" },
+                        fontWeight: 500,
                         lineHeight: 1.2,
-                        letterSpacing: "0.03em",
+                        cursor: "pointer",
+                        transition: "background-color 0.18s ease-out, color 0.18s ease-out, box-shadow 0.18s ease-out",
+                        WebkitTapHighlightColor: "transparent",
+                        "&:hover": on ? {} : { boxShadow: "inset 0 0 0 1px #fff", background: "rgba(255,255,255,0.08)" },
+                        "&:focus-visible": { outline: "2px solid var(--ap-red)", outlineOffset: "2px" },
                       }}
                     >
-                      ACEPTO EL PROCESAMIENTO DE DATOS
-                    </Typography>
-                  }
-                />
-                {!!errors.agree && (
+                      {s}
+                    </Box>
+                  );
+                })}
+              </Box>
+              {!!errors.services && <Typography sx={errorSx}>{errors.services}</Typography>}
+            </Box>
+
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-message" sx={labelStyle}>Mensaje</Typography>
+              <TextField
+                id="cf-message"
+                fullWidth
+                variant="standard"
+                placeholder="Contanos sobre la obra, plazos y cantidades"
+                name="message"
+                multiline
+                minRows={isMobile ? 2 : 1}
+                defaultValue=""
+                sx={{ ...textFieldStyle, "& textarea": { resize: "none" } }}
+              />
+            </Box>
+
+            {/* EmailJS no envia archivos en este plan: los planos y
+                planillas se piden por WhatsApp o mail, que ademas se
+                miden como click_whatsapp / click_email. */}
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography sx={labelStyle}>¿Tenés planos o planilla de hierros?</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", mt: { xs: 1.2, md: 0 } }}>
+                <Button disableElevation component="a" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer" sx={pillSecondary}>
+                  Enviar por WhatsApp
+                </Button>
+                <Button disableElevation component="a" href={`mailto:${SITE.email}`} sx={pillSecondary}>
+                  Enviar por mail
+                </Button>
+              </Box>
+            </Box>
+
+            <Box sx={{ ...fieldSx, pb: 0 }}>
+              <FormControlLabel
+                sx={{ ml: -0.6, mr: 0 }}
+                control={
+                  <Checkbox
+                    size="small"
+                    sx={{ color: "rgba(255,255,255,0.55)", p: 0.6, "&.Mui-checked": { color: "var(--ap-red)" } }}
+                    checked={agree}
+                    onChange={(e) => setAgree(e.target.checked)}
+                    name="agree"
+                  />
+                }
+                label={
                   <Typography
                     sx={{
-                      color: "#EE2737",
-                      fontSize: "0.68rem",
-                      mt: -0.2,
-                      ml: 0.2,
-                      fontFamily: "'Geist Mono', monospace",
+                      color: errors.agree ? "var(--ap-red)" : "rgba(255,255,255,0.7)",
+                      fontFamily: "'Inter', sans-serif",
+                      fontSize: "0.92rem",
+                      lineHeight: 1.3,
                     }}
                   >
-                    {errors.agree}
+                    Acepto la{" "}
+                    <Box
+                      component="a"
+                      href="/privacidad"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}
+                    >
+                      política de privacidad
+                    </Box>
                   </Typography>
-                )}
-              </Grid>
-            </Grid>
+                }
+              />
+              {!!errors.agree && <Typography sx={errorSx}>{errors.agree}</Typography>}
+            </Box>
 
-            {/* Botón separado dentro de la card, con su propio corte
-                inferior derecho alineado (misma pendiente) al de la card */}
             <Button
               type="submit"
               fullWidth
               variant="contained"
               disableElevation
-              sx={{
-                mt: { xs: 2, md: 2.2 },
-                bgcolor: "#111",
-                color: "#fff",
-                py: { xs: 1.5, md: 1.7 },
-                borderRadius: 0,
-                boxShadow: "none",
-                fontFamily: "'Geist Mono', monospace",
-                fontWeight: 700,
-                fontSize: { xs: "0.7rem", md: "0.8rem" },
-                letterSpacing: "0.08em",
-                transition: "background-color 0.25s ease",
-                clipPath: {
-                  xs: "polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%)",
-                  md: "polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%)",
-                },
-                "&:hover": { bgcolor: "#EE2737", boxShadow: "none" },
-              }}
+              sx={{ ...pillPrimary, borderRadius: "4px", mt: { xs: 2.5, md: 2 }, height: 56, fontSize: "1rem", fontWeight: 460 }}
             >
-              ENVIAR CONSULTA
+              Enviar consulta
             </Button>
           </Box>
         </Grid>

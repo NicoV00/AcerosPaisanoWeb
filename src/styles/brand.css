@@ -1,0 +1,17 @@
+/* Aceros Paisano - designer source: original Isologotipo presentation PDF.
+   Print: PANTONE 1788 C / C0 M99 Y94 K0.
+   Screen values below come from the PDF vector fills converted to RGB;
+   they are not a claim of a universal Pantone-to-HEX conversion. */
+:root {
+  --ap-red: #ed202a;
+  --ap-red-rgb: 237, 32, 42;
+  --ap-black: #231f20;
+  --ap-black-rgb: 35, 31, 32;
+  --ap-gray-80: #58595b;
+  --ap-gray-70: #6d6e71;
+  --ap-gray-10: #e6e7e8;
+  --ap-white: #fff;
+  /* Interaction tint derived from the approved palette. */
+  --ap-red-hover: #d51d26;
+  --ap-red-hover: color-mix(in srgb, var(--ap-red) 88%, var(--ap-black));
+}

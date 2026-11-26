@@ -1,10 +1,7 @@
-/* SlidingContainers.css */
-
-@keyframes slider-scroll {
-    to {
-        transform: translateX(-50%);
-    }
-}
+/* SlidingContainers.css
+   Tarjetas anchas y rectas (sin corte a 45°), texto arriba y botón contorneado
+   abajo. En hover la tarjeta pasa al rojo de marca y el botón a blanco con
+   texto rojo. Radio del botón = 3px, igual que el CTA del hero. */
 
 .fatherContainer {
     width: 100vw;
@@ -13,43 +10,52 @@
     font-family: 'Inter', sans-serif;
     margin-left: calc(-50vw + 50%);
     margin-right: calc(-50vw + 50%);
+    /* el scroll vertical sigue siendo del navegador; el horizontal lo maneja el slider */
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.fatherContainer.is-dragging {
+    cursor: grabbing;
+}
+
+.fatherContainer img,
+.fatherContainer a {
+    -webkit-user-drag: none;
 }
 
 .sliderContainer {
     display: flex;
     width: max-content;
-    /* CSS animation runs on the compositor thread — no JS */
-    animation: slider-scroll 30s linear infinite;
+    /* movido por JS (SlidingContainers.jsx): auto + arrastre con inercia */
     will-change: transform;
-}
-
-/* Pause on hover — no React state, no re-render */
-.sliderContainer:hover {
-    animation-play-state: paused;
 }
 
 .sliderItem {
     flex-shrink: 0;
-    width: 30vw;
-    height: 38vh;
-    padding: 1.5rem;
-    margin-left: 6px;
-    margin-right: 6px;
-    background-color: rgb(27, 27, 27);
-    border-radius: 8px;
-    color: white;
-    transition: background-color 0.2s;
+    width: clamp(320px, 34vw, 620px);
+    min-height: clamp(360px, 44vh, 460px);
+    padding: 1.75rem 1.75rem 1.5rem;
+    margin-left: 8px;
+    margin-right: 8px;
+    background-color: #1b1b1b;
+    color: #fff;
+    transition: background-color 0.2s ease-out;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: start;
+    box-sizing: border-box;
 }
 
 .sliderItem:hover {
-    background-color: #EE2737;
+    background-color: var(--ap-red);
 }
 
 .sliderItem div {
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: start;
@@ -57,77 +63,88 @@
 
 .sliderItem h3 {
     font-family: 'Inter', sans-serif;
-    font-size: 1.4rem;
-    line-height: 1.75rem;
+    font-size: 1.15rem;
+    line-height: 1.3;
     font-weight: 600;
-    margin-bottom: 0.2rem;
-    letter-spacing: -0.01em;
+    margin: 0 0 0.75rem;
+    letter-spacing: -0.005em;
     text-transform: uppercase;
 }
 
 .sliderItem p {
-    margin-bottom: 1.5rem;
+    margin: 0 0 1.75rem;
     text-align: start;
     font-weight: 400;
-    line-height: 1.4;
-    font-size: 1rem;
-    opacity: 0.9;
-    max-width: 90%;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.78);
+    max-width: 100%;
+    text-wrap: pretty;
+    transition: color 0.2s ease-out;
 }
 
+.sliderItem:hover p {
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.sliderItem a {
+    text-decoration: none;
+}
+
+/* Botón contorneado: transparente con borde gris fino */
 .sliderItem button {
-    padding: 10px 22px;
+    display: inline-flex;
+    align-items: center;
+    height: 46px;
+    padding: 0 26px;
     border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
     background-color: transparent;
     color: #fff;
-    border: 1px solid #727171;
     cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-    font-weight: 500;
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    transition: background-color 0.2s ease-out, color 0.2s ease-out, border-color 0.2s ease-out, transform 0.12s ease-out;
+    font-family: "Inter", sans-serif;
+    font-weight: 460;
+    font-size: 0.875rem;
+    letter-spacing: -0.005em;
 }
 
+/* Tarjeta en hover (roja): el botón sigue contorneado, con la línea en blanco */
+.sliderItem:hover button {
+    border-color: rgba(255, 255, 255, 0.75);
+}
+
+/* Hover sobre el botón: blanco lleno con texto rojo */
 .sliderItem button:hover {
-    border: 1px solid #fff;
     background-color: #fff;
-    color: #000;
+    border-color: #fff;
+    color: var(--ap-red);
+}
+
+.sliderItem button:active {
+    transform: scale(0.98);
 }
 
 @media (max-width: 768px) {
-    .sliderContainer {
-        /* Adjusted for smoother scrolling on mobile */
-        animation: slider-scroll 15s linear infinite;
-    }
-
     .sliderItem {
-        width: 75vw;
+        width: 80vw;
         min-width: 280px;
-        height: auto;
-        min-height: 300px;
-        margin-left: 6px;
-        margin-right: 6px;
-        padding: 1.5rem;
+        min-height: 320px;
+        padding: 1.5rem 1.25rem 1.25rem;
     }
 
     .sliderItem h3 {
-        font-size: 1.2rem;
-        line-height: 1.5rem;
+        font-size: 1.05rem;
     }
 
     .sliderItem p {
         font-size: 0.9rem;
         max-width: 100%;
-        line-height: 1.5;
     }
 
     .sliderItem button {
-        padding: 9px 18px;
-        font-size: 0.9rem;
-        width: 100%;
+        height: 42px;
+        padding: 0 20px;
     }
 }
+

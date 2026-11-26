@@ -12,24 +12,27 @@ import "./Home-performance.css";
 import "./Home-improvements.css";
 import "./Home-fixes.css";
 import { Link, useNavigate } from "react-router-dom";
-import ButtonHoverBg from "../../components/CustomButton/ButtonHoverBg";
+import { CONTAINED_LAYOUT } from "../../config/layout";
 import { NavBar } from "../../components/navbar/navbar.jsx";
 import { Footer } from "../../components/footer/Footer.jsx";
+import Seo from "../../components/Seo.jsx";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import ProductServicePage from "../ProductServicePage/ProductServicePage";
+import { blurReveal, CUT_CLIP, CUT_VARS } from "../../utils/motion";
+import HeroIntro from "../../components/homeComponents/HeroIntro";
 
-// Velo rojo difuminado que aparece al hacer hover sobre las cards de producto.
-// Usa el rojo de marca (#EE2737) con un degradado radial suave.
+// Hover de las cards de producto: ya no es rojo; la foto se oscurece
+// (como la referencia), más hacia abajo para que el texto se lea mejor.
 const redVeilStyles = {
   position: "absolute",
   inset: 0,
   zIndex: 1,
   pointerEvents: "none",
   opacity: 0,
-  transition: "opacity 0.7s ease",
-  background:
-    "radial-gradient(130% 100% at 50% 100%, rgba(238,39,55,0.55) 0%, rgba(238,39,55,0.30) 45%, rgba(238,39,55,0) 100%)",
+  transition: "opacity 0.45s ease-out",
+  backgroundImage:
+    "linear-gradient(180deg, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.42) 55%, rgba(0,0,0,0.6) 100%)",
 };
 
 // Lazy load heavy components
@@ -71,16 +74,45 @@ export const Home = () => {
   const descubrirRef = useRef();
   const imageRef = useRef();
   const lineWrapperRef = useRef([]);
-  const imageTitleRef = useRef();
   const mallaParallaxRef = useRef();
-  const welcomeRef = useRef();
   const heroVideoRef = useRef();
+  const heroIntroRef = useRef(null);
+  const heroWordmarkRef = useRef(null);
+  const mallaCutRef = useRef(null);
+
+  // Intro de marca (negro → ACEROS PAISANO se ensancha → isologo). Sin intro con reduced motion.
+  const [introActive, setIntroActive] = useState(
+    () => typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const introRanRef = useRef(introActive);
+
+  // Texto del hero: con intro entra cuando sube el negro (rápido y fino); sin intro, al cargar
+  const heroRevealCleanup = useRef(() => {});
+  const revealHero = useCallback((withWordmark) => {
+    const el = heroIntroRef.current;
+    const wm = heroWordmarkRef.current;
+    const targets = [...(withWordmark && wm ? wm.children : []), ...(el ? el.children : [])];
+    if (!targets.length) return;
+    blurReveal(
+      targets,
+      withWordmark
+        ? { immediate: true, delay: 0.25, stagger: 0.12 }
+        : { immediate: true, delay: 0.15, stagger: 0.06, y: 8, blur: 6 }
+    ).then((c) => (heroRevealCleanup.current = c));
+  }, []);
+
+  useEffect(() => {
+    if (!introRanRef.current) revealHero(true);
+    return () => heroRevealCleanup.current();
+  }, [revealHero]);
+
+
   const benefitsTitleLeftRef = useRef();
   const benefitsTitleRightRef = useRef();
   const benefitItemsRef = useRef([]);
 
   const [videoLoaded, setVideoLoaded] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 768px)").matches);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [animationsInitialized, setAnimationsInitialized] = useState(false);
 
@@ -139,17 +171,25 @@ export const Home = () => {
   const heroLineSx = useMemo(
     () => ({
       // ✅ Tamaño calcado del componente inferior para xs
-      fontSize: { xs: "2.5rem", sm: "42px", md: "54px", lg: "96px" },
+      // Mobile calcado de q-industrial: ~8.4vw, peso 300, ocupa todo el ancho
+      fontSize: { xs: "11vw", sm: "48px", md: "64px", lg: CONTAINED_LAYOUT ? "90px" : "112px" },
 
-      // ✅ Line-height original (no tocar para evitar overlap roto)
-      lineHeight: { xs: 1.1, sm: 1.15, md: 1.2, lg: 1.2 },
+      lineHeight: { xs: 1.05, sm: 1.15, md: 1.2, lg: 1.2 },
 
       textAlign: "left",
       fontFamily: "Inter, sans-serif",
-      fontWeight: 400,
-      letterSpacing: { xs: "-0.05em", sm: "-0.08em" },
+      fontWeight: 300,
+      letterSpacing: { xs: "-0.03em", sm: "-0.045em" },
       m: 0,
       p: 0,
+      // Match the later statement on mobile, including tablets below 769px.
+      "@media (max-width: 768px)": {
+        fontSize: "2.75rem",
+        fontWeight: 300,
+        lineHeight: 1.05,
+        letterSpacing: "-0.05em",
+        opacity: 0.95,
+      },
     }),
     []
   );
@@ -165,8 +205,8 @@ export const Home = () => {
   // ✅ Ajuste fino extra: espaciado adecuado ENTRE líneas
   // (porque cada línea es un <div> separado)
   // Interlineado mucho más apretado
-  const HERO_LINE_GAP_TIGHT_DESKTOP = "-0.6em"; // Interlineado muy apretado
-  const HERO_LINE_GAP_TIGHT_MOBILE = "-0.45em";  // Interlineado muy apretado en móvil (original)
+  const HERO_LINE_GAP_TIGHT_DESKTOP = "-0.6em"; // interlineado original de escritorio
+  const HERO_LINE_GAP_TIGHT_MOBILE = "0em";
 
   // Initialize scroll animations only when user starts scrolling
   // Utility to yield to the main thread between tasks
@@ -194,9 +234,9 @@ export const Home = () => {
       overlay.style.willChange = "clip-path";
       gsap.fromTo(
         overlay,
-        { clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)" },
+        { clipPath: "polygon(0% -25%, 0% -25%, 0% 125%, 0% 125%)" },
         {
-          clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+          clipPath: "polygon(0% -25%, 100% -25%, 100% 125%, 0% 125%)",
           scrollTrigger: {
             trigger: wrapper,
             start: "top 85%",
@@ -397,55 +437,6 @@ export const Home = () => {
     return () => observers.forEach((o) => o.disconnect());
   }, []);
 
-  // Optimize intro animation
-  useEffect(() => {
-    // Skip entirely on mobile — the overlay is hidden via CSS (display:{xs:'none'}) anyway
-    // but GSAP still runs and burns ~400 ms of script evaluation
-    if (isMobile || prefersReducedMotion) {
-      if (welcomeRef.current) welcomeRef.current.style.display = "none";
-      return;
-    }
-
-    let tl;
-
-    const initIntroAnimation = async () => {
-      await new Promise((resolve) => {
-        if (document.readyState === "complete") setTimeout(resolve, 100);
-        else window.addEventListener("load", () => setTimeout(resolve, 100));
-      });
-
-      const { gsap } = await loadGSAP();
-
-      requestAnimationFrame(() => {
-        if (!welcomeRef.current || !imageTitleRef.current) return;
-
-        gsap.set(imageTitleRef.current, { y: 200, opacity: 0 });
-        gsap.set(welcomeRef.current, { y: 0, opacity: 1 });
-
-        tl = gsap.timeline({
-          onComplete: () => {
-            if (welcomeRef.current) welcomeRef.current.style.display = "none";
-          },
-        });
-
-        tl.to(
-          imageTitleRef.current,
-          { y: 0, opacity: 1, duration: 1, ease: "power3.out" },
-          0.3
-        ).to(
-          welcomeRef.current,
-          { y: "-100%", duration: 1, ease: "power3.inOut" },
-          1.5
-        );
-      });
-    };
-
-    initIntroAnimation();
-    return () => {
-      if (tl) tl.kill();
-    };
-  }, [prefersReducedMotion, isMobile]);
-
   // Initialize scroll animations
   useEffect(() => {
     if (animationsInitialized || prefersReducedMotion) return;
@@ -487,80 +478,33 @@ export const Home = () => {
 
   return (
     <section id="home" className="home">
+      <Seo path="/" />
+      <h1 className="sr-only">
+        Aceros Paisano: mallas electrosoldadas, hierro cortado y doblado y barras de acero para la construcción en Uruguay
+      </h1>
       <NavBar />
 
-      {/* Welcome Screen */}
-      <Box
-        ref={welcomeRef}
-        sx={{
-          display: { xs: "none", md: "block" },
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          backgroundColor: "black",
-          zIndex: 100,
-        }}
-      >
-        <Box
-          ref={imageTitleRef}
-          component="img"
-          src="./images/titulo.jpg"
-          alt="title"
-          fetchPriority="high"
-          sx={{
-            height: "150px",
-            width: "auto",
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            zIndex: 101,
-            opacity: 0,
-          }}
+      {introActive && (
+        <HeroIntro
+          wordmarkRef={heroWordmarkRef}
+          onReveal={() => revealHero(false)}
+          onDone={() => setIntroActive(false)}
         />
-        <Box
-          sx={{
-            position: "absolute",
-            backgroundColor: "rgb(0, 0, 0)",
-            width: "90%",
-            height: "45%",
-            bottom: "0%",
-            left: "5%",
-            zIndex: 9999,
-          }}
-        />
-      </Box>
+      )}
 
       <div className="home-container" style={{ zIndex: 1 }}>
         {/* Top Section with Hero Video */}
         <div className="top">
           <div className="home-top-row">
             <div className="home-top-grid">
-              <Box className="image-column image-left" sx={{
-                display: "flex",
-                justifyContent: { xs: "center", md: "flex-start" },
-                alignItems: "center",
-                width: { xs: "95%", md: "100%" },
-                position: { xs: "absolute", md: "relative" },
-                top: { xs: "4vh", md: "auto" }
-              }}>
-                <Box
-                  component="img"
-                  src="./images/paisanologowhite1.png"
-                  alt="Left Image"
-                  fetchPriority="high"
-                  sx={{
-                    width: "auto",
-                    height: { xs: "9vh", md: "10vh", xl: "20vh" },
-                    marginTop: { xs: "0", md: "60px" },
-                    paddingLeft: { xs: "24px", md: "0" },
-                    paddingRight: { xs: "24px", md: "0" }
-                  }}
-                />
-              </Box>
             </div>
+          </div>
+
+          {/* "ACEROS" y "PAISANO" recortados del logotipo (letras custom) a cada margen, isologo al medio */}
+          <div className={`hero-wordmark${introActive ? " is-intro" : ""}`} ref={heroWordmarkRef} aria-hidden="true">
+            <img className="hero-wordmark__word" src="/images/logo-word-aceros.png" alt="" />
+            <img className="hero-wordmark__iso" src="/images/logo-small.png" alt="" />
+            <img className="hero-wordmark__word hero-wordmark__word--end" src="/images/logo-word-paisano.png" alt="" />
           </div>
 
           <div className="Portada-video" ref={heroVideoRef}>
@@ -570,11 +514,12 @@ export const Home = () => {
               muted
               playsInline
               preload="auto"
+              poster="/images/hero-poster.jpg"
               fetchPriority="high"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             >
-              {/* Mobile: 480p compressed version (0.57 MB vs 4.24 MB) */}
-              <source src="/14-mobile.mp4" type="video/mp4" media="(max-width: 768px)" />
+              {/* Mobile: recorte vertical 608x1080 del original 1080p (nítido en celular) */}
+              <source src="/14-mobile-hd.mp4" type="video/mp4" media="(max-width: 768px)" />
               {/* Desktop: full quality */}
               <source src="/14.mp4" type="video/mp4" />
             </video>
@@ -585,23 +530,33 @@ export const Home = () => {
         <div className="home-middle-row">
           <Box
             sx={{
-              paddingBottom: { xs: "60px", sm: "0px", md: "0px", lg: "0px" },
-              width: { xs: "70%", sm: "50%", md: "30%", lg: "20%" },
+              paddingBottom: { xs: "38px", sm: "0px", md: "0px", lg: "0px" },
+              width: { xs: "100%", sm: "460px" },
+              maxWidth: "100%",
             }}
-            className="catalogue-section"
+            className="catalogue-section hero-intro"
+            ref={heroIntroRef}
           >
-            <Typography variant="h1" sx={{ maxWidth: "none", whiteSpace: "nowrap", fontFamily: '"Inter", sans-serif', fontSize: { xs: "14px", md: "20px" }, fontWeight: "400", letterSpacing: "0.01em", lineHeight: "1.3", marginBottom: "20px" }} className="catalogue-description">
-              Desde 2010 apoyando a la industria nacional
+            <Typography variant="h1" component="p" className="hero-intro-title">
+              Acero industrializado
+              <br />
+              para obras más eficientes
             </Typography>
-            <Box className="catalogue-button-wrapper" sx={{ paddingRight: { xs: "12px", md: "20px" } }}>
-              <Link to={"/productos"}>
-                <ButtonHoverBg label="Explorar Productos" buttonStyles={"catalogue-button"} />
-              </Link>
-            </Box>
+            <Typography component="p" className="hero-intro-text">
+              Mallas, cortado y doblado y armaduras a medida que reducen tiempos y mano de obra. Por expertos en la industria desde 2010.
+            </Typography>
+            <Link to={"/productos"} className="hero-intro-actions">
+              <span className="catalogue-button hero-intro-cta">Explorar productos</span>
+              <span className="catalogue-button hero-intro-arrow" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M3 11L11 3M5 3H11V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                </svg>
+              </span>
+            </Link>
           </Box>
 
           <Box
-            sx={{ paddingBottom: { xs: "60px", sm: "0px", md: "0px", lg: "0px" }, fontSize: { xs: "18px", md: "22px" }, fontWeight: "500", letterSpacing: "0.05em" }}
+            sx={{ paddingBottom: { xs: "60px", sm: "0px", md: "0px", lg: "0px" }, fontFamily: '"Inter", sans-serif', fontSize: { xs: "14px", md: "15px" }, fontWeight: 400, letterSpacing: "-0.005em", color: "#fff" }}
             ref={descubrirRef}
             className="scroll-indicator"
             variant="h6"
@@ -622,8 +577,8 @@ export const Home = () => {
             paddingBottom: isMobile
               ? HERO_BEFORE_SLIDER_SPACING_MOBILE
               : HERO_BEFORE_SLIDER_SPACING_DESKTOP,
-            paddingLeft: { xs: "24px", md: "3.5vw" },
-            paddingRight: { xs: "24px", md: "3.5vw" },
+            paddingLeft: { xs: "16px", md: "var(--gutter, 3.5vw)" },
+            paddingRight: { xs: "16px", md: "var(--gutter, 3.5vw)" },
             width: "100%",
             boxSizing: "border-box"
           }}
@@ -696,19 +651,23 @@ export const Home = () => {
           }}
         >
           <Box
+            ref={mallaCutRef}
             sx={{
               position: "relative",
               width: "100%",
               height: { xs: "60vh", md: "88vh" },
               minWidth: 0,
               overflow: "hidden",
-              clipPath:
-                "polygon(150px 0, 100% 0, 100% calc(100% - 70px), calc(100% - 150px) 100%, 0 100%, 0 70px)",
+              // mismo corte a 45° que el video y la imagen de Sobre nosotros
+              ...CUT_VARS,
+              clipPath: CUT_CLIP,
             }}
           >
             <img
               ref={mallaParallaxRef}
               src="/images/malla10.jpg"
+              loading="lazy"
+              decoding="async"
               alt=""
               style={{
                 width: "100%",
@@ -723,10 +682,10 @@ export const Home = () => {
         {/* First Product Row - Mallas Plegadas & Mallas Electrosoldadas */}
         <Box
           sx={{
-            backgroundColor: "#000",
+            backgroundColor: "var(--ap-black)",
             width: "100%",
             boxSizing: "border-box",
-            px: { xs: 2, sm: 3, md: 4 },
+            px: { xs: "16px", md: "var(--gutter, 40px)" },
             pt: { xs: "40px", md: "40px" },
             pb: { xs: "40px", md: "40px" },
           }}
@@ -761,11 +720,11 @@ export const Home = () => {
                 sx={{
                   position: "relative",
                   width: { xs: "100%", md: "50%" },
-                  height: { xs: "62vh", md: "82vh" },
+                  height: { xs: "66vh", md: "90vh" },
                   cursor: "pointer",
                   overflow: "hidden",
                   borderRadius: { xs: "8px", md: "12px" },
-                  backgroundColor: "#000",
+                  backgroundColor: "var(--ap-black)",
                   border: "1px solid rgba(255,255,255,0.12)",
                   /* Solo en dispositivos con hover real (no touch) */
                 "@media (hover: hover) and (pointer: fine)": {
@@ -787,6 +746,7 @@ export const Home = () => {
                 <Box
                   sx={{
                     position: "absolute",
+                    zIndex: 2,
                     inset: 0,
                     background:
                       "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.55) 100%)",
@@ -802,7 +762,7 @@ export const Home = () => {
                   <Typography
                     sx={{
                       color: "#fff",
-                      fontSize: { xs: "1.8rem", md: "2.6rem" },
+                      fontSize: { xs: "2rem", md: CONTAINED_LAYOUT ? "2.4rem" : "3rem" },
                       fontWeight: 400,
                       fontFamily: "Inter, sans-serif",
                       letterSpacing: "-0.03em",
@@ -835,26 +795,23 @@ export const Home = () => {
       {/* First Parallax Video — lazy: only mounts when scrolled into view */}
       <div className="Home" style={{ marginTop: "60px", marginBottom: "60px" }} ref={electroVideoRef}>
         {electroVideoVisible ? (
-          <Suspense fallback={<Box sx={{ height: { xs: "60vh", md: "88vh" }, backgroundColor: "#000" }} />}>
+          <Suspense fallback={<Box sx={{ height: { xs: "60vh", md: "88vh" }, backgroundColor: "var(--ap-black)" }} />}>
             <ParallaxVideoBox
               videoSrc="/videos/Electro.mp4"
               height={{ xs: "60vh", md: "88vh" }}
-              clipPath={{
-                xs: "polygon(60px 0, 100% 0, 100% calc(100% - 28px), calc(100% - 60px) 100%, 0 100%, 0 28px)",
-                md: "polygon(150px 0, 100% 0, 100% calc(100% - 70px), calc(100% - 150px) 100%, 0 100%, 0 70px)",
-              }}
+              cut
             />
           </Suspense>
         ) : (
-          <Box sx={{ height: { xs: "60vh", md: "88vh" }, backgroundColor: "#000" }} />
+          <Box sx={{ height: { xs: "60vh", md: "88vh" }, backgroundColor: "var(--ap-black)" }} />
         )}
       </div>
 
       {/* Second Product Row - Armaduras de Pilotes & Pasadores */}
       <Box
         sx={{
-          backgroundColor: "#000",
-          px: { xs: 2, sm: 3, md: 4 },
+          backgroundColor: "var(--ap-black)",
+          px: { xs: "16px", md: "var(--gutter, 40px)" },
           pt: { xs: "40px", md: "80px" },
           pb: { xs: "40px", md: "80px" },
         }}
@@ -889,11 +846,11 @@ export const Home = () => {
               sx={{
                 position: "relative",
                 width: { xs: "100%", md: "50%" },
-                height: { xs: "62vh", md: "82vh" },
+                height: { xs: "66vh", md: "90vh" },
                 cursor: "pointer",
                 overflow: "hidden",
                 borderRadius: { xs: "8px", md: "12px" },
-                backgroundColor: "#000",
+                backgroundColor: "var(--ap-black)",
                 border: "1px solid rgba(255,255,255,0.12)",
                 /* Solo en dispositivos con hover real (no touch) */
                 "@media (hover: hover) and (pointer: fine)": {
@@ -915,6 +872,7 @@ export const Home = () => {
               <Box
                 sx={{
                   position: "absolute",
+                  zIndex: 2,
                   inset: 0,
                   background:
                     "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.55) 100%)",
@@ -935,7 +893,7 @@ export const Home = () => {
                   <Typography
                     sx={{
                       color: "#fff",
-                      fontSize: { xs: "1.8rem", md: "2.6rem" },
+                      fontSize: { xs: "2rem", md: CONTAINED_LAYOUT ? "2.4rem" : "3rem" },
                       fontWeight: 400,
                       fontFamily: "Inter, sans-serif",
                       letterSpacing: "-0.03em",
@@ -949,7 +907,7 @@ export const Home = () => {
                       fontFamily: '"Geist Mono", monospace',
                       fontSize: { xs: "11px", md: "12px" },
                       letterSpacing: "0.08em",
-                      color: "#000",
+                      color: "var(--ap-black)",
                       backgroundColor: "#fff",
                       borderRadius: "999px",
                       padding: "6px 14px",
@@ -982,14 +940,14 @@ export const Home = () => {
       {/* Last Video Section - Phrase + Corner Video */}
       <Box
         sx={{
-          backgroundColor: "#000",
+          backgroundColor: "var(--ap-black)",
           minHeight: { xs: "70vh", md: "95vh" },
           width: "100%",
           display: "flex",
           flexDirection: "column",
           position: "relative",
           // Reforzamos el padding lateral para asegurar el margen
-          px: { xs: "24px", md: "3.5vw" },
+          px: { xs: "16px", md: "var(--gutter, 3.5vw)" },
           pt: { xs: "80px", md: "120px" },
           pb: { xs: "16px", md: "20px" },
           justifyContent: "space-between",
@@ -999,7 +957,7 @@ export const Home = () => {
         <Typography
           sx={{
             color: "#fff",
-            fontSize: { xs: "2.5rem", md: "5rem" },
+            fontSize: { xs: "2.5rem", md: CONTAINED_LAYOUT ? "4rem" : "5rem" },
             fontWeight: 400,
             fontFamily: "Inter, sans-serif",
             lineHeight: 1.0,
@@ -1022,18 +980,23 @@ export const Home = () => {
             display: "flex",
             // En móvil lo mandamos a la derecha pero con un ancho menor para que deje margen izquierdo
             justifyContent: { xs: "flex-end", md: "flex-end" },
-            marginTop: { xs: "100px", md: "24px" },
+            // un poco más de aire entre la frase y el video
+            marginTop: { xs: "128px", md: "140px" },
             zIndex: 1,
           }}
         >
           <Box
             ref={cornerVideoRef}
+            className="home-corner-video"
             sx={{
-              width: { xs: "80%", md: "420px", lg: "530px" },
-              height: { xs: "48vh", md: "60vh" },
+              // escritorio: columnas 9–12 de la grilla (termina en el margen) y
+              // apenas más alto que ancho (9:10)
+              width: { xs: "80%", md: "calc((100% - 11 * var(--grid-gap, 20px)) / 12 * 3 + 3 * var(--grid-gap, 20px))" },
+              height: { xs: "48vh", md: "auto" },
+              aspectRatio: { md: "1 / 1" },
               borderRadius: { xs: "8px", md: "12px" },
               overflow: "hidden",
-              boxShadow: "0 40px 80px rgba(0,0,0,0.9)",
+              boxShadow: "none",
               transition: "transform 0.6s cubic-bezier(0.2, 1, 0.3, 1)",
               "&:hover": {
                 transform: { md: "translateY(-10px) scale(1.03)" }
@@ -1059,10 +1022,10 @@ export const Home = () => {
       {/* Animated Benefits Section - INNOVACIONES (Mismo ancho que card Footer) */}
       <Box
         sx={{
-          backgroundColor: "#000",
+          backgroundColor: "var(--ap-black)",
           pt: { xs: "80px", md: "140px" },
           pb: 0,
-          px: { xs: 2, sm: 3, md: 4 },
+          px: { xs: "16px", md: "var(--gutter, 40px)" },
           display: "flex",
           justifyContent: "center",
           overflow: "hidden"
@@ -1088,7 +1051,7 @@ export const Home = () => {
               <Typography
                 ref={benefitsTitleLeftRef}
                 sx={{
-                  fontSize: { xs: "2.2rem", md: "7rem" },
+                  fontSize: { xs: "2.2rem", md: CONTAINED_LAYOUT ? "5.5rem" : "7rem" },
                   fontWeight: 400,
                   color: "#999",
                   fontFamily: "Inter, sans-serif",
@@ -1103,7 +1066,7 @@ export const Home = () => {
               <Typography
                 ref={benefitsTitleRightRef}
                 sx={{
-                  fontSize: { xs: "2.2rem", md: "7rem" },
+                  fontSize: { xs: "2.2rem", md: CONTAINED_LAYOUT ? "5.5rem" : "7rem" },
                   fontWeight: 400,
                   color: "#111",
                   fontFamily: "Inter, sans-serif",
@@ -1170,18 +1133,20 @@ export const Home = () => {
               >
                 <Box
                   sx={{
-                    minWidth: { xs: "45px", md: "60px" },
-                    height: { xs: "45px", md: "60px" },
+                    // círculos un poco más grandes, solo contorno fino (como la referencia)
+                    minWidth: { xs: "52px", md: "72px" },
+                    height: { xs: "52px", md: "72px" },
                     borderRadius: "50%",
-                    border: "1px solid #e0e0e0",
+                    // contorno como sombra interna: Home-fixes.css anula los border de .MuiBox-root
+                    boxShadow: "inset 0 0 0 1px rgba(var(--ap-black-rgb),0.3)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontFamily: '"Geist Mono", monospace',
-                    fontSize: { xs: "15px", md: "18px" },
-                    fontWeight: 500,
-                    color: "#000",
-                    backgroundColor: "#f9f9f9",
+                    fontFamily: '"Inter", sans-serif',
+                    fontSize: { xs: "17px", md: "21px" },
+                    fontWeight: 400,
+                    color: "var(--ap-black)",
+                    backgroundColor: "transparent",
                     flexShrink: 0
                   }}
                 >
@@ -1192,7 +1157,7 @@ export const Home = () => {
                     sx={{
                       fontSize: { xs: "1.3rem", md: "1.7rem" },
                       fontWeight: 600,
-                      color: "#1a1a1a",
+                      color: "var(--ap-black)",
                       fontFamily: "Inter, sans-serif",
                       marginBottom: "6px",
                       letterSpacing: "-0.01em"
@@ -1207,7 +1172,7 @@ export const Home = () => {
                       fontFamily: "Inter, sans-serif",
                       lineHeight: 1.4,
                       maxWidth: { xs: "100%", md: "460px" },
-                      fontWeight: 400
+                      fontWeight: 500
                     }}
                   >
                     {benefit.desc}
@@ -1222,8 +1187,8 @@ export const Home = () => {
       {/* Last Product Row - Hierro Cortado y Doblado & Trelizas */}
       <Box
         sx={{
-          backgroundColor: "#000",
-          px: { xs: 2, sm: 3, md: 4 },
+          backgroundColor: "var(--ap-black)",
+          px: { xs: "16px", md: "var(--gutter, 40px)" },
           pt: { xs: "12px", md: "12px" },
           pb: { xs: "40px", md: "80px" },
         }}
@@ -1259,7 +1224,7 @@ export const Home = () => {
               sx={{
                 position: "relative",
                 width: { xs: "100%", md: "50%" },
-                height: { xs: "62vh", md: "82vh" },
+                height: { xs: "66vh", md: "90vh" },
                 cursor: "pointer",
                 overflow: "hidden",
                 borderRadius: { xs: "8px", md: "12px" },
@@ -1276,6 +1241,7 @@ export const Home = () => {
               <Box
                 sx={{
                   position: "absolute",
+                  zIndex: 2,
                   inset: 0,
                   background:
                     "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.55) 100%)",
@@ -1296,7 +1262,7 @@ export const Home = () => {
                   <Typography
                     sx={{
                       color: "#fff",
-                      fontSize: { xs: "1.8rem", md: "2.6rem" },
+                      fontSize: { xs: "2rem", md: CONTAINED_LAYOUT ? "2.4rem" : "3rem" },
                       fontWeight: 400,
                       fontFamily: "Inter, sans-serif",
                       letterSpacing: "-0.03em",
@@ -1311,7 +1277,7 @@ export const Home = () => {
                         fontFamily: '"Geist Mono", monospace',
                         fontSize: { xs: "11px", md: "12px" },
                         letterSpacing: "0.08em",
-                        color: "#000",
+                        color: "var(--ap-black)",
                         backgroundColor: "#fff",
                         borderRadius: "999px",
                         padding: "6px 14px",

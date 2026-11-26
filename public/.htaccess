@@ -1,0 +1,68 @@
+# --- Rutas: HTTPS, dominio unico, HTML pre-generado para SEO y 404 reales ---
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Forzar HTTPS y dominio sin www (una sola version del sitio para Google)
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^(.*)$ https://acerospaisano.com.uy/$1 [L,R=301]
+
+  # URLs viejas / duplicadas -> URL canonica
+  RewriteRule ^productos-y-servicios/?$ /productos [L,R=301]
+  # Las listas de rutas de estas reglas las completa scripts/prerender-seo.mjs
+  RewriteRule ^(__PRODUCT_SLUGS__)/?$ /productos/$1 [L,R=301]
+  RewriteRule ^productos/(malla-electrosoldada)/?$ /productos/mallas-electrosoldadas [L,R=301]
+  RewriteRule ^productos/(malla-plegada)/?$ /productos/mallas-plegadas [L,R=301]
+  RewriteRule ^productos/(hierro-cortado-doblado)/?$ /productos/hierro-cortado-y-doblado [L,R=301]
+  RewriteRule ^productos/(varillas-hierro-liso)/?$ /productos/barras-lisas [L,R=301]
+  RewriteRule ^productos/(varillas-hierro-conformado|barras-lisas-y-conformadas)/?$ /productos/barras-conformadas [L,R=301]
+
+  # Barra final -> sin barra
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ /$1 [L,R=301]
+
+  # Si el archivo existe, servirlo tal cual
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Paginas con HTML pre-generado (dist/_static/<ruta>.html)
+  RewriteRule ^(__SEO_ROUTES__)$ _static/$1.html [L]
+
+  # Home
+  RewriteRule ^$ index.html [L]
+
+  # Cualquier otra ruta: 404 real (404.html carga la app y muestra "no encontrada")
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+# --- Compresion ---
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+# --- Cache ---
+<IfModule mod_expires.c>
+  ExpiresActive On
+  # Assets con hash en el nombre: cache largo
+  <FilesMatch "\.(js|css|woff2|woff|ttf|otf|jpg|jpeg|png|gif|webp|avif|svg|ico|mp4|webm)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # index.html nunca se cachea (para que tomen los deploys nuevos)
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# --- MIME types ---
+<IfModule mod_mime.c>
+  AddType application/javascript .js
+  AddType text/css .css
+  AddType image/svg+xml .svg
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType video/mp4 .mp4
+  AddType font/woff2 .woff2
+</IfModule>
