@@ -1,3 +1,4 @@
+import ManagedVideo from "../ManagedVideo";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Box, Typography } from "@mui/material";
 import { CUT_CLIP, CUT_VARS } from "../../utils/motion";
@@ -104,7 +105,7 @@ export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLef
       }}
     >
       {isVisible && (
-        <video
+        <ManagedVideo
           ref={videoRef}
           autoPlay
           loop
@@ -135,7 +136,7 @@ export default function ParallaxVideoBox({ videoSrc, title, titleColor, titleLef
           }
         >
           <source src={videoSrc} type="video/mp4" />
-        </video>
+        </ManagedVideo>
       )}
     </Box>
   );

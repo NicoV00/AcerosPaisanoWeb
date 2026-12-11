@@ -44,14 +44,20 @@ ErrorDocument 404 /404.html
 </IfModule>
 
 # --- Cache ---
-<IfModule mod_expires.c>
-  ExpiresActive On
-  # Assets con hash en el nombre: cache largo
-  <FilesMatch "\.(js|css|woff2|woff|ttf|otf|jpg|jpeg|png|gif|webp|avif|svg|ico|mp4|webm)$">
+<IfModule mod_headers.c>
+  # Only content-hashed build files are immutable.
+  <FilesMatch "[-.][A-Za-z0-9_-]{8,}\.(js|css)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Public media keep stable names: revalidate after one day.
+  <FilesMatch "\.(woff2|woff|ttf|otf|jpg|jpeg|png|gif|webp|avif|svg|ico|mp4|webm)$">
+    Header set Cache-Control "public, max-age=86400, must-revalidate"
   </FilesMatch>
   # index.html nunca se cachea (para que tomen los deploys nuevos)
   <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "^(robots\.txt|sitemap\.xml|llms\.txt)$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
 </IfModule>

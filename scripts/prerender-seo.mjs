@@ -14,6 +14,9 @@ import path from 'node:path';
 import { SITE, pagesSeo, absoluteUrl, PRODUCT_SLUGS, productPath } from '../src/seo/siteSeo.js';
 import { productsData } from '../src/data/productDetails.js';
 import { aboutContent } from '../src/data/aboutContent.js';
+import { catalogueProducts } from '../src/data/catalogueProducts.js';
+import { structuredDataFor } from '../src/seo/structuredData.js';
+import { hostingConfig } from './hosting-config.mjs';
 
 const DIST = path.resolve('dist');
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
@@ -23,80 +26,7 @@ const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const img = (src) => `${SITE.url}${encodeURI(src)}`;
 const jsonLd = (data) =>
-  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
-
-const ORG_ID = `${SITE.url}/#organization`;
-
-const organization = {
-  '@type': 'LocalBusiness',
-  '@id': ORG_ID,
-  name: SITE.name,
-  url: `${SITE.url}/`,
-  logo: img(SITE.logo),
-  image: img(SITE.defaultImage),
-  description:
-    'Empresa uruguaya que provee y elabora acero para la construcción: mallas electrosoldadas, mallas plegadas y galvanizadas, hierro cortado y doblado, armaduras de pilotes, barras conformadas y lisas, pasadores y trelizas.',
-  foundingDate: SITE.foundingDate,
-  email: SITE.email,
-  telephone: SITE.phone,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: SITE.address.street,
-    addressLocality: SITE.address.locality,
-    addressRegion: SITE.address.region,
-    addressCountry: SITE.address.country,
-  },
-  areaServed: { '@type': 'Country', name: 'Uruguay' },
-  openingHoursSpecification: {
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-    opens: '08:00',
-    closes: '17:00',
-  },
-  contactPoint: [
-    {
-      '@type': 'ContactPoint',
-      contactType: 'sales',
-      telephone: SITE.phone,
-      email: SITE.email,
-      areaServed: 'UY',
-      availableLanguage: 'es',
-    },
-  ],
-  knowsAbout: [
-    'Malla electrosoldada',
-    'Hierro cortado y doblado',
-    'Armaduras de pilotes',
-    'Barras de acero conformado ADN 500',
-    'Barras de acero liso AL-220',
-    'Norma UNIT 845:1995',
-    'Norma UNIT 34:1995',
-    'Hormigón armado',
-  ],
-  hasOfferCatalog: {
-    '@type': 'OfferCatalog',
-    name: 'Productos de acero para la construcción',
-    itemListElement: PRODUCT_SLUGS.map((slug) => ({
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        name: productsData[slug].title,
-        description: pagesSeo[productPath(slug)].description,
-        url: absoluteUrl(productPath(slug)),
-      },
-    })),
-  },
-};
-
-const breadcrumb = (items) => ({
-  '@type': 'BreadcrumbList',
-  itemListElement: items.map(([name, p], i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name,
-    item: absoluteUrl(p),
-  })),
-});
+  `<script type="application/ld+json" data-react-helmet="true">${JSON.stringify(data).replace(/</g, '\u003c')}</script>`;
 
 // ---------- Contenido visible (texto real de cada pagina) ----------
 
@@ -118,9 +48,9 @@ const contactBlock = `<section>
 </ul>
 </section>`;
 
-const productLinks = `<ul>${PRODUCT_SLUGS.map(
-  (slug) =>
-    `<li><a href="${productPath(slug)}">${esc(productsData[slug].title)}</a>: ${esc(productsData[slug].subtitle)}</li>`
+const productLinks = `<ul>${catalogueProducts.map(
+  (product) =>
+    `<li>${product.isClickable ? `<a href="${productPath(product.slug)}">${esc(product.title)}</a>` : esc(product.title)}: ${esc(product.description)}</li>`
 ).join('\n')}</ul>`;
 
 const footer = `<footer>
@@ -137,13 +67,12 @@ const homeHighlights = [
   ['Soporte especializado', 'Décadas de trayectoria brindando asesoramiento experto para maximizar los resultados técnicos en sus construcciones.'],
 ];
 
-const productCards = PRODUCT_SLUGS.map((slug) => {
-  const p = productsData[slug];
-  return `<article>
-<h3><a href="${productPath(slug)}">${esc(p.title)}</a></h3>
+const productCards = catalogueProducts.map((p) => `<article>
+<h3>${p.isClickable ? `<a href="${productPath(p.slug)}">${esc(p.title)}</a>` : esc(p.title)}</h3>
 <p>${esc(p.description)}</p>
-</article>`;
-}).join('\n');
+${p.extended ? `<p>${esc(p.extended)}</p>` : ''}
+<p>${esc(p.specs)}. ${esc(p.availability)}</p>
+</article>`).join('\n');
 
 const bodies = {
   '/': () => `<h1>Aceros Paisano: mallas electrosoldadas, hierro cortado y doblado y barras de acero para la construcción en Uruguay</h1>
@@ -171,6 +100,10 @@ ${contactBlock}`,
 
   '/contacto': () => `<h1>Contacto: ¿Qué necesita tu próxima obra?</h1>
 <p>Pedí tu cotización de mallas electrosoldadas, hierro cortado y doblado, armaduras de pilotes, barras y más. La planilla de hierros o los planos de tu obra los podés mandar por WhatsApp o por email.</p>
+${contactBlock}`,
+
+  '/trabaja-con-nosotros': () => `<h1>¿Te gustaría trabajar con nosotros?</h1>
+<p>Siempre estamos buscando gente para sumar al equipo, sobre todo en planta. Dejanos tus datos, tu experiencia y referencias, y te contactamos cuando surja una búsqueda que encaje con tu perfil.</p>
 ${contactBlock}`,
 
   '/privacidad': () => `<h1>${esc(pagesSeo['/privacidad'].title)}</h1>
@@ -202,22 +135,6 @@ ${contactBlock}`;
   };
 });
 
-// ---------- JSON-LD por pagina ----------
-
-const schemaFor = (route) => {
-  const graph = [organization];
-  if (route === '/') {
-    graph.push({ '@type': 'WebSite', '@id': `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, inLanguage: 'es-UY', publisher: { '@id': ORG_ID } });
-  } else if (route.startsWith('/productos/')) {
-    const p = productsData[pagesSeo[route].productSlug];
-    graph.push(breadcrumb([['Inicio', '/'], ['Productos', '/productos'], [p.title, route]]));
-  } else {
-    const names = { '/productos': 'Productos', '/sobre-nosotros': 'Sobre nosotros', '/contacto': 'Contacto', '/privacidad': 'Privacidad', '/terminos': 'Términos' };
-    graph.push(breadcrumb([['Inicio', '/'], [names[route], route]]));
-  }
-  return jsonLd({ '@context': 'https://schema.org', '@graph': graph });
-};
-
 // ---------- Armado de cada HTML ----------
 
 const headFor = (route, { noindex = false } = {}) => {
@@ -227,7 +144,7 @@ const headFor = (route, { noindex = false } = {}) => {
   const h = 'data-react-helmet="true"';
   return `<!-- SEO -->
   <meta name="description" ${h} content="${esc(seo.description)}" />
-  <meta name="robots" ${h} content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />
+  <meta name="robots" ${h} content="${noindex || seo.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />
   <link rel="canonical" ${h} href="${url}" />
   <meta property="og:type" ${h} content="website" />
   <meta property="og:site_name" ${h} content="${SITE.name}" />
@@ -242,11 +159,11 @@ const headFor = (route, { noindex = false } = {}) => {
   <meta name="twitter:title" ${h} content="${esc(seo.title)}" />
   <meta name="twitter:description" ${h} content="${esc(seo.description)}" />
   <meta name="twitter:image" ${h} content="${image}" />
-  ${schemaFor(route)}`;
+  ${jsonLd(structuredDataFor(route))}`;
 };
 
 const SEO_BLOCK = /<!-- SEO:START[\s\S]*?<!-- SEO:END -->/;
-const VIDEO_PRELOAD = /\s*<link rel="preload" as="video"[^>]*>/g;
+const VIDEO_PRELOAD = /\s*<!-- HOME:PRELOADS:START -->[\s\S]*?<!-- HOME:PRELOADS:END -->/g;
 const TITLE = /<title>[\s\S]*?<\/title>/;
 
 if (!SEO_BLOCK.test(template)) {
@@ -300,7 +217,7 @@ fs.writeFileSync(
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${routes
+${routes.filter((route) => !pagesSeo[route].noindex)
   .map((route) => {
     const slug = pagesSeo[route].productSlug;
     const images = slug
@@ -317,15 +234,11 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
 
 const llms = `# ${SITE.name}
 
-> Empresa uruguaya fundada en 2010, con planta en ${SITE.address.full}. Provee y elabora acero para la construcción: mallas electrosoldadas, mallas plegadas y galvanizadas, hierro cortado y doblado, armaduras de pilotes, barras conformadas (ADN 500) y lisas (AL-220), pasadores y trelizas. Trabaja con constructoras, ingenieros, arquitectos e industrias y entrega en todo Uruguay.
+> Empresa uruguaya fundada en 2010, con planta en ${SITE.address.full}. Provee y elabora acero para la construcción: mallas electrosoldadas, mallas plegadas, hierro cortado y doblado, armaduras de pilotes, barras conformadas (ADN 500) y lisas (AL-220), pasadores y trelizas. Trabaja con constructoras, ingenieros, arquitectos e industrias y entrega en todo Uruguay.
 
 ## Productos
 
-${PRODUCT_SLUGS.map((slug) => {
-  const p = productsData[slug];
-  const specs = Object.entries(p.technicalInfo || {}).map(([k, v]) => `${k}: ${v}`).join('; ');
-  return `- [${p.title}](${absoluteUrl(productPath(slug))}): ${p.description}${specs ? ` (${specs})` : ''}`;
-}).join('\n')}
+${catalogueProducts.map((p) => `- [${p.title}](${absoluteUrl(p.isClickable ? productPath(p.slug) : '/productos')}): ${p.description} ${p.specs}. ${p.availability}.`).join('\n')}
 
 ## Empresa
 
@@ -352,3 +265,6 @@ ${PRODUCT_SLUGS.map((slug) => {
 fs.writeFileSync(path.join(DIST, 'llms.txt'), llms);
 
 console.log(`SEO: ${routes.length} paginas, 404.html, sitemap.xml y llms.txt generados en dist/`);
+
+// Static upload configuration matches source deployments.
+fs.writeFileSync(path.join(DIST, 'vercel.json'), JSON.stringify(hostingConfig({ staticUpload: true }), null, 2));

@@ -1,35 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import PropTypes from 'prop-types';
+import ManagedVideo from '../ManagedVideo';
 
-// Panel de video de planta para la ficha de producto: 16:9 nativo, esquinas
-// rectas y contador en mono. Si hay varias tomas se encadenan en orden
+// Panel de video de planta para la ficha de producto: 16:9, corte a 45° en
+// sup-izq e inf-der, y contador en mono. Si hay varias tomas se encadenan en orden
 // (una barra por toma muestra el avance); si hay una sola, queda en loop.
 const ProcessVideo = ({ sources = [], title }) => {
-  const wrapRef = useRef(null);
-  const videoRef = useRef(null);
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [inView, setInView] = useState(false);
 
   const many = sources.length > 1;
 
-  // solo carga y reproduce cuando está en pantalla
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return undefined;
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
-      rootMargin: '200px 0px',
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (inView && !reduce) v.play().catch(() => {});
-    else v.pause();
-  }, [inView, index]);
 
   if (!sources.length) return null;
 
@@ -46,13 +27,12 @@ const ProcessVideo = ({ sources = [], title }) => {
   const pad = (n) => String(n).padStart(2, '0');
 
   return (
-    <div className="process-video" ref={wrapRef}>
+    <div className="process-video">
       <div className="process-video__frame">
-        <video
+        <ManagedVideo
           key={sources[index]}
-          ref={videoRef}
           className="process-video__media"
-          src={inView || index > 0 ? sources[index] : undefined}
+          src={sources[index]}
           muted
           playsInline
           loop={!many}
@@ -86,9 +66,10 @@ const ProcessVideo = ({ sources = [], title }) => {
           </div>
         )}
       </div>
-
     </div>
   );
 };
+
+ProcessVideo.propTypes = { sources: PropTypes.arrayOf(PropTypes.string), title: PropTypes.string };
 
 export default ProcessVideo;

@@ -1,3 +1,5 @@
+import DeferredBackground from "../../components/DeferredBackground";
+import ManagedVideo from "../../components/ManagedVideo";
 import React, {
   useEffect,
   useRef,
@@ -7,10 +9,6 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import "./Home.css";
-import "./Home-performance.css";
-import "./Home-improvements.css";
-import "./Home-fixes.css";
 import { Link, useNavigate } from "react-router-dom";
 import { CONTAINED_LAYOUT } from "../../config/layout";
 import { NavBar } from "../../components/navbar/navbar.jsx";
@@ -18,7 +16,7 @@ import { Footer } from "../../components/footer/Footer.jsx";
 import Seo from "../../components/Seo.jsx";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import ProductServicePage from "../ProductServicePage/ProductServicePage";
+const ProductServicePage = lazy(() => import("../ProductServicePage/ProductServicePage"));
 import { blurReveal, CUT_CLIP, CUT_VARS } from "../../utils/motion";
 import HeroIntro from "../../components/homeComponents/HeroIntro";
 
@@ -183,10 +181,11 @@ export const Home = () => {
       m: 0,
       p: 0,
       // Match the later statement on mobile, including tablets below 769px.
+      // Mismo peso e interlineado que "Soluciones en acero…" (400 / 1.0)
       "@media (max-width: 768px)": {
         fontSize: "2.75rem",
-        fontWeight: 300,
-        lineHeight: 1.05,
+        fontWeight: 400,
+        lineHeight: 1.0,
         letterSpacing: "-0.05em",
         opacity: 0.95,
       },
@@ -205,7 +204,7 @@ export const Home = () => {
   // ✅ Ajuste fino extra: espaciado adecuado ENTRE líneas
   // (porque cada línea es un <div> separado)
   // Interlineado mucho más apretado
-  const HERO_LINE_GAP_TIGHT_DESKTOP = "-0.6em"; // interlineado original de escritorio
+  const HERO_LINE_GAP_TIGHT_DESKTOP = "-0.55em"; // antes -0.6em: +3px entre líneas (paso = 1.0× la letra)
   const HERO_LINE_GAP_TIGHT_MOBILE = "0em";
 
   // Initialize scroll animations only when user starts scrolling
@@ -340,11 +339,10 @@ export const Home = () => {
     benefitItemsRef.current.forEach((item, index) => {
       if (!item) return;
       gsap.fromTo(item,
-        { opacity: 0, y: 60, scale: 0.8 },
+        { opacity: 0, y: 60 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
           scrollTrigger: {
             trigger: item,
             start: "top 95%",
@@ -503,16 +501,17 @@ export const Home = () => {
           {/* "ACEROS" y "PAISANO" recortados del logotipo (letras custom) a cada margen, isologo al medio */}
           <div className={`hero-wordmark${introActive ? " is-intro" : ""}`} ref={heroWordmarkRef} aria-hidden="true">
             <img className="hero-wordmark__word" src="/images/logo-word-aceros.png" alt="" />
-            <img className="hero-wordmark__iso" src="/images/logo-small.png" alt="" />
+            <img className="hero-wordmark__iso" src="/images/logo-iso-trim.png" alt="" />
             <img className="hero-wordmark__word hero-wordmark__word--end" src="/images/logo-word-paisano.png" alt="" />
           </div>
 
           <div className="Portada-video" ref={heroVideoRef}>
-            <video
+            <ManagedVideo
               autoPlay
               loop
               muted
               playsInline
+              eager
               preload="auto"
               poster="/images/hero-poster.jpg"
               fetchPriority="high"
@@ -522,7 +521,7 @@ export const Home = () => {
               <source src="/14-mobile-hd.mp4" type="video/mp4" media="(max-width: 768px)" />
               {/* Desktop: full quality */}
               <source src="/14.mp4" type="video/mp4" />
-            </video>
+            </ManagedVideo>
           </div>
         </div>
 
@@ -548,20 +547,26 @@ export const Home = () => {
             <Link to={"/productos"} className="hero-intro-actions">
               <span className="catalogue-button hero-intro-cta">Explorar productos</span>
               <span className="catalogue-button hero-intro-arrow" aria-hidden="true">
+                {/* Flecha custom: trazo grueso con puntas redondas; las patas
+                    llegan casi hasta donde arranca el asta (~70% de su largo) */}
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M3 11L11 3M5 3H11V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                  <path d="M3 11L11 3M3.8 3H11V10.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
             </Link>
           </Box>
 
           <Box
-            sx={{ paddingBottom: { xs: "60px", sm: "0px", md: "0px", lg: "0px" }, fontFamily: '"Inter", sans-serif', fontSize: { xs: "14px", md: "15px" }, fontWeight: 400, letterSpacing: "-0.005em", color: "#fff" }}
+            sx={{ paddingBottom: { xs: "60px", sm: "0px", md: "0px", lg: "0px" }, fontFamily: '"Inter", sans-serif', fontSize: { xs: "15px", md: "17px" }, fontWeight: 500, letterSpacing: "-0.01em", textTransform: "uppercase", color: "#fff" }}
             ref={descubrirRef}
             className="scroll-indicator"
             variant="h6"
           >
-            [Scroll]
+            <span className="scroll-indicator__wave" aria-label="Scroll">
+              {"[Scroll]".split("").map((ch, i) => (
+                <span key={i} aria-hidden="true" style={{ "--i": i }}>{ch}</span>
+              ))}
+            </span>
           </Box>
         </div>
 
@@ -611,7 +616,7 @@ export const Home = () => {
                 }}
               >
                 <Typography
-                  component="h3"
+                  component="h2"
                   variant="inherit"
                   className="line"
                   sx={{
@@ -709,7 +714,7 @@ export const Home = () => {
               {
                 slug: "mallas-electrosoldadas",
                 title: "Mallas Electrosoldadas",
-                image: "/images/mallas3.jpg",
+                image: "/images/malla10.jpg",
                 description:
                   "Mallas electrosoldadas para hormigón fabricadas bajo norma UNIT 845:1995 que garantizan rapidez y una solución estructural óptima. Con medidas estándar en stock permanente y fabricación de medidas especiales, aseguramos la disponibilidad inmediata para su obra con la máxima calidad certificada.",
               },
@@ -732,7 +737,7 @@ export const Home = () => {
                 },
                 }}
               >
-                <Box
+                <DeferredBackground
                   className="hover-img"
                   sx={{
                     position: "absolute",
@@ -858,7 +863,7 @@ export const Home = () => {
                 },
               }}
             >
-              <Box
+              <DeferredBackground
                 className="hover-img"
                 sx={{
                   position: "absolute",
@@ -992,8 +997,8 @@ export const Home = () => {
               // escritorio: columnas 9–12 de la grilla (termina en el margen) y
               // apenas más alto que ancho (9:10)
               width: { xs: "80%", md: "calc((100% - 11 * var(--grid-gap, 20px)) / 12 * 3 + 3 * var(--grid-gap, 20px))" },
-              height: { xs: "48vh", md: "auto" },
-              aspectRatio: { md: "1 / 1" },
+              height: { xs: "54vh", md: "auto" },
+              aspectRatio: { md: "9 / 10" },
               borderRadius: { xs: "8px", md: "12px" },
               overflow: "hidden",
               boxShadow: "none",
@@ -1005,7 +1010,7 @@ export const Home = () => {
           >
             {/* Corner video — only starts loading once section is in viewport */}
             {cornerVideoVisible && (
-              <video
+              <ManagedVideo
                 autoPlay
                 loop
                 muted
@@ -1013,7 +1018,7 @@ export const Home = () => {
                 style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 65%" }}
               >
                 <source src="/videos/19.mp4" type="video/mp4" />
-              </video>
+              </ManagedVideo>
             )}
           </Box>
         </Box>
@@ -1218,7 +1223,7 @@ export const Home = () => {
                 "Sistema Industrializado de corte y doblado de varillas que garantiza la precisión de sus armaduras y el cero desperdicio. Nuestro proceso automatizado reduce hasta un 60% los tiempos de obra, optimizando recursos y garantizando la calidad estructural de su proyecto.",
             },
           ].map((product) => (
-            <Box
+            <DeferredBackground
               key={product.slug}
               onClick={() => setSelectedService(product.slug)}
               sx={{
@@ -1303,7 +1308,7 @@ export const Home = () => {
                   {product.description}
                 </Typography>
               </Box>
-            </Box>
+            </DeferredBackground>
           ))}
         </Box>
       </Box>
@@ -1311,10 +1316,10 @@ export const Home = () => {
       {/* Modal and Suspense removed - now using routes */}
       {
         selectedService && (
-          <ProductServicePage
+          <Suspense fallback={null}><ProductServicePage
             serviceSlug={selectedService}
             onClose={() => setSelectedService(null)}
-          />
+          /></Suspense>
         )
       }
 

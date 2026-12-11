@@ -2,6 +2,7 @@
 // scripts/prerender-seo.mjs (en el build) para generar el HTML de cada ruta.
 // Es JS plano, sin JSX ni imports de React, para que Node lo pueda leer.
 import { productsData } from '../data/productDetails.js';
+import { catalogueProducts } from '../data/catalogueProducts.js';
 
 export const SITE = {
   name: 'Aceros Paisano',
@@ -16,6 +17,10 @@ export const SITE = {
   // que busca "whatsapp" en la URL del link, registre el clic.
   whatsappHref:
     'https://api.whatsapp.com/send?phone=59899914939&text=Hola%2C%20les%20escribo%20desde%20la%20web%20de%20Aceros%20Paisano.',
+  // Igual que WhatsApp: el mail sale con asunto y texto ya escritos, así ventas
+  // reconoce los que vienen de la web y los puede anotar en la planilla.
+  emailHref:
+    'mailto:ventas@acerospaisano.com.uy?subject=Consulta%20desde%20la%20web&body=Hola%2C%20les%20escribo%20desde%20la%20web%20de%20Aceros%20Paisano.%0A%0A',
   address: {
     street: 'Ruta 5 Km 25.500',
     locality: 'Las Piedras',
@@ -122,6 +127,12 @@ export const pagesSeo = {
       'Pedí tu cotización de mallas, hierro cortado y doblado o barras de acero. WhatsApp +598 99 914 939, teléfono 2365 0000. Ruta 5 Km 25.500, Las Piedras, Canelones.',
     image: '/images/og/home.jpg',
   },
+  '/trabaja-con-nosotros': {
+    title: 'Trabajá con nosotros | Aceros Paisano',
+    description:
+      'Dejanos tu CV para sumarte al equipo de Aceros Paisano: perfil industrial y de planta, logística, ventas y administración. Las Piedras, Canelones.',
+    image: '/images/og/home.jpg',
+  },
 };
 
 PRODUCT_SLUGS.forEach((slug) => {
@@ -129,6 +140,7 @@ PRODUCT_SLUGS.forEach((slug) => {
     ...productSeo[slug],
     image: `/images/og/${slug}.jpg`,
     productSlug: slug,
+    noindex: !catalogueProducts.some((product) => product.slug === slug),
   };
 });
 

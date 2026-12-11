@@ -1,4 +1,3 @@
-import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./Contact.css";
@@ -9,13 +8,15 @@ import Seo from "../../components/Seo.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const Contact = () => {
+// eslint-disable-next-line react/prop-types
+export const Contact = ({ mode = "obra" }) => {
+  const path = mode === "cv" ? "/trabaja-con-nosotros" : "/contacto";
 
   return (
     <section id="about" className="contact">
-      <Seo path="/contacto" />
+      <Seo path={path} />
       <NavBar />
-      <ContactComponent />
+      <ContactComponent key={mode} mode={mode} />
       <Footer />
     </section>
   );

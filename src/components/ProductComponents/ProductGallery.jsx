@@ -156,6 +156,7 @@ const ProductGallery = ({ images = [], productTitle }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [canAnimate, setCanAnimate] = useState(false);
   const mainImageRef = useRef(null);
   const containerRef = useRef(null);
   const thumbnailsRef = useRef(null);
@@ -163,7 +164,7 @@ const ProductGallery = ({ images = [], productTitle }) => {
 
   // Default image if none provided
   const galleryImages = images.length > 0 ? images : [
-    { src: '/images/placeholder.jpg', alt: productTitle }
+    { src: '/images/logo-small.png', alt: productTitle }
   ];
 
   // Auto-play functionality
@@ -171,7 +172,22 @@ const ProductGallery = ({ images = [], productTitle }) => {
   const PROGRESS_INTERVAL = 50; // Update progress every 50ms
 
   useEffect(() => {
-    if (galleryImages.length > 1 && !isPaused) {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    const update = () => setCanAnimate(visible && !document.hidden && !motion.matches);
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); });
+    if (containerRef.current) observer.observe(containerRef.current);
+    document.addEventListener('visibilitychange', update);
+    motion.addEventListener('change', update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+      motion.removeEventListener('change', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (galleryImages.length > 1 && !isPaused && canAnimate) {
       // Reset progress when index changes
       setProgress(0);
 
@@ -195,7 +211,7 @@ const ProductGallery = ({ images = [], productTitle }) => {
     } else {
       setProgress(0);
     }
-  }, [activeIndex, isPaused, galleryImages.length]);
+  }, [activeIndex, isPaused, galleryImages.length, canAnimate]);
 
   // Animate image change
   useEffect(() => {

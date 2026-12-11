@@ -1,3 +1,4 @@
+import ManagedVideo from "../../components/ManagedVideo";
 import React, { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,38 +10,23 @@ import Seo from "../../components/Seo.jsx";
 import { aboutContent } from "../../data/aboutContent.js";
 import { blurReveal } from "../../utils/motion";
 import { Link } from "react-router-dom";
+import { BRAND_BAR_D, BRAND_BAR_W } from "./brandBar";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const content = aboutContent;
 
-/* Adorno del CTA: barras nervadas con la forma del isologo (tapa elíptica y
-   nervios en media luna cada 72u, lado derecho desfasado medio paso), de largo
-   variable, como arranques que salen del borde inferior. La central, en blanco. */
-const BAR_W = 165;
-const BAR_GAP = 64;
-const BAR_VIEW_H = 640;
-const BAR_TOPS = [230, 30, 140];
-const BAR_ACCENT = 1;
-const BAR_PITCH = 72;
-
-const rib = (ys, side) => {
-  // Nervio del isologo: baja pegado al borde y al final barre hacia adentro.
-  const m = (x) => (side < 0 ? BAR_W - x : x);
-  return `M${m(5)} ${ys}C${m(1)} ${ys + 55} ${m(18)} ${ys + 86} ${m(63)} ${ys + 102}C${m(30)} ${ys + 80} ${m(19)} ${ys + 60} ${m(18)} ${ys + 30}Q${m(18)} ${ys + 6} ${m(10)} ${ys - 3}Z`;
-};
-
-const brandBarPath = (length) => {
-  const parts = ["M3 29a79.5 28 0 1 0 159 0a79.5 28 0 1 0 -159 0Z"];
-  for (let y = 56; y < length; y += BAR_PITCH) parts.push(rib(y, 1));
-  for (let y = 44; y < length; y += BAR_PITCH) parts.push(rib(y, -1));
-  return parts.join("");
-};
+/* Adorno del CTA: tres varillas con la forma exacta del isologo (ver
+   brandBar.js), de largo variable, como arranques que salen del borde
+   inferior. */
+const BAR_W = BRAND_BAR_W;
+const BAR_GAP = 72;
+const BAR_VIEW_H = 700;
+const BAR_TOPS = [400, 240, 330];
 
 const BRAND_BARS = BAR_TOPS.map((top, i) => ({
   x: i * (BAR_W + BAR_GAP),
   top,
-  d: brandBarPath(BAR_VIEW_H - top + BAR_PITCH),
 }));
 
 const sections = [
@@ -201,7 +187,7 @@ export const About = () => {
         <hr className="about-hero__divider" />
 
         <div className="about-hero__media reveal">
-          <img src="/images/aa.webp" alt="" />
+          <img src="/images/about-halftone.webp" alt="" loading="lazy" decoding="async" />
         </div>
       </header>
 
@@ -278,7 +264,7 @@ export const About = () => {
               sx={{ overflow: "hidden" }}
               className="reveal"
             >
-              <video
+              <ManagedVideo
                 autoPlay
                 loop
                 muted
@@ -287,7 +273,7 @@ export const About = () => {
               >
                 <source src={section.video} type="video/mp4" />
                 Tu navegador no admite videos.
-              </video>
+              </ManagedVideo>
             </Box>
 
             {section.reverse && (
@@ -340,9 +326,9 @@ export const About = () => {
       {/* Línea final + espacio negro antes del footer */}
       <div className="about-footer-gap" aria-hidden="true" />
 
-      {/* Tarjeta roja: mensaje, acción y barras nervadas con la forma del isologo. */}
+      {/* Franja roja con chispas y tarjeta gris: frase, botón y varillas del isologo. */}
       <section className="about-cta" aria-labelledby="about-cta-title">
-
+        <div className="about-cta__photo" aria-hidden="true" />
         <div className="about-cta__card">
           <div className="about-cta__content">
             <h2 id="about-cta-title" className="about-cta__title reveal">
@@ -350,9 +336,6 @@ export const About = () => {
               <br />
               tu próxima obra.
             </h2>
-            <p className="about-cta__description reveal">
-              Contanos qué necesita tu proyecto y te asesoramos para encontrar la solución en acero justa, a medida y en tiempo.
-            </p>
             <div className="reveal">
               <Link to="/contacto" className="about-cta__btn" onClick={() => window.scrollTo(0, 0)}>
                 Solicitar cotización
@@ -368,11 +351,11 @@ export const About = () => {
               preserveAspectRatio="xMidYMax meet"
               focusable="false"
             >
-              {BRAND_BARS.map((bar, i) => (
+              {BRAND_BARS.map((bar) => (
                 <g key={bar.x} transform={`translate(${bar.x} ${bar.top})`}>
                   <path
-                    className={`about-cta__bar${i === BAR_ACCENT ? " about-cta__bar--accent" : ""}`}
-                    d={bar.d}
+                    className="about-cta__bar"
+                    d={BRAND_BAR_D}
                   />
                 </g>
               ))}

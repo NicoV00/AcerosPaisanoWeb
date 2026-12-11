@@ -8,7 +8,7 @@ Los valores RGB se extrajeron de los rellenos vectoriales del PDF. Son una inter
 
 | Uso | Token CSS | RGB / HEX |
 | --- | --- | --- |
-| Rojo principal | `--ap-red` | `#ED202A` |
+| Rojo principal | `--ap-red` | `#ED212A` |
 | Negro corporativo | `--ap-black` | `#231F20` |
 | Gris 80% | `--ap-gray-80` | `#58595B` |
 | Gris 70% | `--ap-gray-70` | `#6D6E71` |

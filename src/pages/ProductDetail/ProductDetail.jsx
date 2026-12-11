@@ -11,6 +11,9 @@ import Seo from '../../components/Seo.jsx';
 import './ProductDetail.css';
 import ButtonHoverBg from '../../components/CustomButton/ButtonHoverBg.jsx';
 import { productsData } from '../../data/productDetails.js';
+import { catalogueProducts } from '../../data/catalogueProducts.js';
+import NotFound from '../notfound/Notfound';
+import { SITE } from "../../seo/siteSeo";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -186,11 +189,16 @@ const ProductDetail = ({ serviceSlug }) => {
   const [product, setProduct] = useState(null);
   const containerRef = useRef(null);
 
+  // Categoría real del catálogo (Mallas, Barras…) y 3 datos clave de la ficha
+  const category =
+    catalogueProducts.find((p) => p.slug === resolvedSlug)?.category || 'Productos de acero';
+  const keyFacts = Object.entries(product?.technicalInfo || {}).slice(0, 3);
+
   useEffect(() => {
     const productData = productsData[resolvedSlug];
 
     if (!productData) {
-      navigate('/productos');
+      setProduct(null);
       return;
     }
 
@@ -254,6 +262,7 @@ const ProductDetail = ({ serviceSlug }) => {
     window.open(product.datasheetPdf, '_blank', 'noopener,noreferrer');
   };
 
+  if (!productsData[resolvedSlug]) return <NotFound />;
   if (!product) return null;
 
   const technicalEntries = Object.entries(product.technicalInfo || {});
@@ -265,9 +274,9 @@ const ProductDetail = ({ serviceSlug }) => {
 
       <div className="product-detail-wrapper" ref={containerRef}>
         {/* vista contenida: nav y contenido en la columna centrada de 1200px */}
-        <NavBar whiteBackground={true} contained />
+        <NavBar whiteBackground={true} />
 
-        <Container maxWidth="lg" sx={{ px: { xs: "16px", md: "24px" } }}>
+        <Container maxWidth="xl" sx={{ px: { xs: "16px", md: "24px" } }}>
           {/* Breadcrumbs */}
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link to="/">INICIO</Link>
@@ -298,8 +307,20 @@ const ProductDetail = ({ serviceSlug }) => {
                 <div className="info-card">
                   <div className="info-header">
                     <span className="info-label">CATEGORÍA</span>
-                    <h3 className="info-value">Productos de Acero</h3>
+                    <h3 className="info-value">{category}</h3>
                   </div>
+
+                  {/* Datos clave: los primeros de la ficha técnica que ya tiene cada producto */}
+                  {keyFacts.length > 0 && (
+                    <dl className="info-facts">
+                      {keyFacts.map(([k, v]) => (
+                        <div className="info-fact" key={k}>
+                          <dt>{k}</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
 
                   <div className="info-description">
                     <span className="info-label">DESCRIPCIÓN</span>
@@ -352,17 +373,6 @@ const ProductDetail = ({ serviceSlug }) => {
               </div>
             </div>
           </div>
-
-          {/* Proceso: tomas de planta del producto */}
-          {product.processVideos?.length > 0 && (
-            <section className="process-section product-content-section">
-              <div className="section-header">
-                <h2 className="section-title">Proceso</h2>
-                <span className="section-subtitle">ASÍ LO FABRICAMOS</span>
-              </div>
-              <ProcessVideo sources={product.processVideos} title={product.title} />
-            </section>
-          )}
 
           {/* Technical Specifications Section */}
           {/* <section className="tech-specs-section product-content-section">
@@ -641,6 +651,17 @@ const ProductDetail = ({ serviceSlug }) => {
             </section>
           )}
 
+          {/* Proceso: tomas de planta, despues de la info tecnica y antes del CTA */}
+          {product.processVideos?.length > 0 && (
+            <section className="process-section product-content-section">
+              <div className="section-header">
+                <h2 className="section-title">Proceso</h2>
+                <span className="section-subtitle">ASÍ LO FABRICAMOS</span>
+              </div>
+              <ProcessVideo sources={product.processVideos} title={product.title} />
+            </section>
+          )}
+
           {/* CTA Section */}
           <section className="cta-section">
             <div className="cta-content">
@@ -653,7 +674,7 @@ const ProductDetail = ({ serviceSlug }) => {
                 <button className="cta-pill cta-pill--primary" onClick={() => navigate('/contacto')}>
                   Pedir cotización
                 </button>
-                <a className="cta-pill cta-pill--secondary" href="mailto:ventas@acerospaisano.com.uy">
+                <a className="cta-pill cta-pill--secondary" href={SITE.emailHref}>
                   Contactar ventas
                   <span className="cta-pill-chevron" aria-hidden="true">›</span>
                 </a>

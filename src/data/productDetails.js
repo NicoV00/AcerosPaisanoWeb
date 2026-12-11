@@ -52,7 +52,6 @@ export const productsData = {
       { src: '/images/mallas3.jpg', alt: 'Mallas Electrosoldadas proceso' },
       { src: '/images/mallas2.webp', alt: 'Mallas Electrosoldadas en rollo' },
       { src: '/images/mallas6.jpg', alt: 'Soldadura controlada' },
-      { src: '/images/ACEROSPAISANO-081.jpg', alt: 'Mallas Electrosoldadas en rollo' },
       { src: '/images/ACEROSPAISANO-035.jpg', alt: 'Mallas Electrosoldadas en rollos' },
     ],
     // ✅ sin 3D acá
@@ -76,7 +75,7 @@ export const productsData = {
     ],
     features: [
       'Evita el armado de estructuras en obra',
-      'Reduce mano de obra en un 60%',
+      'Reduce la mano de obra en obra',
       'Entrega según cronograma de obra',
       'Controles de carga y descarga mediante planillas',
       'Asistencia técnica permanente',
@@ -84,7 +83,6 @@ export const productsData = {
     ],
     technicalInfo: {
       Proceso: 'Automatizado',
-      'Reducción MO': '60%',
       Entrega: 'Programada',
       Geometría: 'Adaptable',
       Trazabilidad: 'Completa',

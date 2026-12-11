@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   TextField,
   Button,
@@ -15,9 +15,69 @@ import LocalPhoneOutlinedIcon from "@mui/icons-material/LocalPhoneOutlined";
 import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
-import * as emailjs from "emailjs-com";
+import { Link } from "react-router-dom";
 import { SITE } from "../../seo/siteSeo";
 import { trackEvent } from "../../utils/analytics";
+import { getLeadSource } from "../../utils/leadSource";
+
+// Envío por Apps Script (scripts/leads/Code.gs): guarda la fila en la planilla
+// de leads, los planos/CV en Drive y manda el mail con la marca a ventas.
+// La URL del script va en VITE_LEADS_ENDPOINT (en .env.local y en el build).
+const LEADS_ENDPOINT = import.meta.env.VITE_LEADS_ENDPOINT || "";
+const MAX_FILES = 5;
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+const FILE_ACCEPT = ".pdf,.dwg,.dxf,.jpg,.jpeg,.png,.webp,.heic,.xls,.xlsx,.csv,.zip";
+
+// Postulaciones ("Dejanos tu CV"): un solo archivo, liviano
+const CV_ACCEPT = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic";
+const CV_MAX_BYTES = 5 * 1024 * 1024;
+const cvAreas = ["Perfil industrial", "Logística", "Ventas", "Administración", "Otra"];
+
+// Textos que cambian entre "Cotizar una obra" y "Dejanos tu CV"
+const COPY = {
+  obra: {
+    title: ["¿Qué necesita tu", "próxima obra?"],
+    intro:
+      "Cada proyecto presenta desafíos diferentes. Contanos qué necesitás y te ayudamos a encontrar una solución de acero que permita optimizar tiempos, procesos y recursos.",
+    choiceLabel: "Productos y servicios*",
+    choices: null,
+    choiceError: "Elegí al menos uno",
+    messageLabel: "Mensaje",
+    messagePh: "Contanos sobre la obra, plazos y cantidades",
+    submit: "Enviar consulta",
+    ok: "¡Consulta enviada! Te respondemos a la brevedad.",
+    fail: "No pudimos enviar la consulta. Intentá nuevamente o escribinos por WhatsApp.",
+  },
+  cv: {
+    title: ["¿Te gustaría trabajar", "con nosotros?"],
+    intro:
+      "Siempre estamos buscando gente para sumar al equipo, sobre todo en planta. Compartinos tus datos, tu experiencia y referencias, y te contactamos cuando surja una búsqueda que encaje con tu perfil.",
+    choiceLabel: "Área de interés*",
+    choices: cvAreas,
+    choiceError: "Elegí al menos una",
+    messageLabel: "Experiencia y referencias",
+    messagePh: "Dónde trabajaste, qué sabés hacer y a quién podemos consultar",
+    submit: "Enviar postulación",
+    ok: "¡Gracias! Recibimos tus datos y te contactamos si surge una búsqueda.",
+    fail: "No pudimos enviar tus datos. Intentá nuevamente o mandá tu CV por mail.",
+  },
+};
+
+const TABS = [
+  { mode: "obra", label: "Cotizar una obra", to: "/contacto" },
+  { mode: "cv", label: "Dejanos tu CV", to: "/trabaja-con-nosotros" },
+];
+
+const formatBytes = (b) =>
+  b > 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+const toBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] || "");
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
 
 const servicesList = [
   "Estribos a Medida",
@@ -141,7 +201,7 @@ const infoItems = [
     lines: [
       {
         text: "ventas@acerospaisano.com.uy",
-        href: "mailto:ventas@acerospaisano.com.uy",
+        href: SITE.emailHref,
       },
     ],
   },
@@ -167,7 +227,11 @@ const infoItems = [
   },
 ];
 
-const ContactComponent = () => {
+// eslint-disable-next-line react/prop-types
+const ContactComponent = ({ mode = "obra" }) => {
+  const isCv = mode === "cv";
+  const copy = COPY[isCv ? "cv" : "obra"];
+  const choiceList = copy.choices || servicesList;
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -183,88 +247,146 @@ const ContactComponent = () => {
   const [errors, setErrors] = useState({
     name: "",
     email: "",
+    phone: "",
     services: "",
     agree: "",
   });
 
   const [success, setSuccess] = useState(false);
+  const sendingRef = useRef(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
+
+  // consultas y postulaciones van por Apps Script (planilla + Drive + mail).
+  // Sin la URL del script (VITE_LEADS_ENDPOINT) el form muestra WhatsApp/mail.
+  const newForm = !!LEADS_ENDPOINT;
+  const [files, setFiles] = useState([]);
+  const [fileError, setFileError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const addFiles = (list) => {
+    if (isCv) {
+      const f = Array.from(list || [])[0];
+      if (!f) return;
+      if (f.size > CV_MAX_BYTES) return setFileError("El CV supera 5 MB: probá con un PDF más liviano");
+      setFileError("");
+      return setFiles([f]);
+    }
+    const next = [...files];
+    for (const f of Array.from(list || [])) {
+      if (next.some((x) => x.name === f.name && x.size === f.size)) continue;
+      next.push(f);
+    }
+    const total = next.reduce((a, f) => a + f.size, 0);
+    if (next.length > MAX_FILES) return setFileError(`Hasta ${MAX_FILES} archivos`);
+    if (total > MAX_TOTAL_BYTES) return setFileError("Los archivos superan 20 MB: mandalos por WhatsApp o mail");
+    setFileError("");
+    setFiles(next);
+  };
 
   const toggleService = (s) => {
     setServices((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
     setErrors((prev) => (prev.services ? { ...prev, services: "" } : prev));
   };
 
-  useEffect(() => {
-    emailjs.init("mG1zb3WhQquVBDEy5");
-  }, []);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (sendingRef.current) return;
 
     const data = new FormData(formRef.current);
     const name = (data.get("name") || "").toString();
     const email = (data.get("email") || "").toString();
     const company = (data.get("company") || "").toString();
     const message = (data.get("message") || "").toString();
+    const phone = (data.get("phone") || "").toString();
 
     const newErrors = {
       name: name.trim() === "" ? "Requerido" : "",
       email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Email inválido" : "",
-      services: services.length === 0 ? "Elegí al menos uno" : "",
+      phone: isCv && phone.replace(/\D/g, "").length < 6 ? "Requerido" : "",
+      services: services.length === 0 ? copy.choiceError : "",
       agree: !agree ? "Tenés que aceptar para enviar" : "",
     };
     setErrors(newErrors);
     if (Object.values(newErrors).some((x) => x !== "")) return;
 
-    const templateParams = {
-      from_name: name,
-      email,
-      company: company || "No especificada",
-      to_name: "Ventas Aceros Paisano",
-      services: services.join(", "),
-      message: message || "Sin mensaje",
-      agree: agree ? "Sí" : "No",
-    };
+    sendingRef.current = true;
+    setSending(true);
+    setSuccess(false);
+    setSendError(false);
 
-    emailjs
-      .send(
-        "service_u25ou8s",
-        "template_t3qai7e",
-        templateParams,
-        "mG1zb3WhQquVBDEy5"
-      )
+    const send = (newForm ? Promise.resolve() : Promise.reject(new Error("sin_endpoint")))
+      .then(() => Promise.all(
+          files.map(async (f) => ({ name: f.name, type: f.type, data: await toBase64(f) }))
+        )
+          .then((encoded) =>
+            fetch(LEADS_ENDPOINT, {
+              method: "POST",
+              // text/plain evita el preflight CORS, que Apps Script no responde
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                type: isCv ? "cv" : "lead",
+                phone,
+                name,
+                email,
+                company,
+                services,
+                message,
+                page: window.location.href,
+                source: getLeadSource(),
+                website: (data.get("website") || "").toString(),
+                files: encoded,
+              }),
+            })
+          )
+          .then((r) => r.json())
+          .then((j) => {
+            if (!j.ok) throw new Error(j.error || "envio_fallido");
+          }));
+
+    send
       .then(() => {
-        trackEvent("generate_lead", {
-          form_name: "contacto",
-          services: templateParams.services,
-        });
+        if (isCv) {
+          trackEvent("submit_cv", { form_name: "cv", areas: services.join(", ") });
+        } else {
+          trackEvent("generate_lead", {
+            form_name: "contacto",
+            services: services.join(", "),
+          });
+        }
         setSuccess(true);
         formRef.current?.reset();
         setServices([]);
+        setFiles([]);
+        setFileError("");
         setAgree(false);
-        setErrors({ name: "", email: "", services: "", agree: "" });
+        setErrors({ name: "", email: "", phone: "", services: "", agree: "" });
       })
-      .catch(() => alert("Error al enviar."));
+      .catch(() => setSendError(true))
+      .finally(() => {
+        sendingRef.current = false;
+        setSending(false);
+      });
   };
 
   return (
     <Box
       sx={{
-        height: { xs: "auto", md: "100dvh" },
-        // sin 100dvh en mobile: cambia al esconderse la barra del navegador y
-        // hacía "saltar" el contenido mientras se scrollea
-        minHeight: "unset",
+        // la vista scrollea entera (antes el form scrolleaba adentro con la
+        // barra oculta y el botón de enviar quedaba escondido); sin 100dvh en
+        // mobile porque salta al esconderse la barra del navegador
+        minHeight: { xs: "unset", md: "100dvh" },
         width: "100%",
         boxSizing: "border-box",
         position: "relative",
         color: "#fff",
-        overflow: "hidden",
         px: { xs: "16px", sm: "22px", md: "var(--gutter, 3.5vw)" },
         // la foto arranca desde arriba de todo: logo y Menú flotan sobre ella
         pt: { xs: "100px", sm: "106px", md: "104px" },
         pb: { xs: "28px", sm: "34px", md: "36px" },
         display: "flex",
-        alignItems: { xs: "flex-start", md: "center" },
+        alignItems: "flex-start",
         backgroundColor: "var(--ap-black)",
         backgroundImage:
           "linear-gradient(rgba(10, 14, 20, 0.6), rgba(10, 14, 20, 0.6)), url('/images/contactnew.webp')",
@@ -275,14 +397,11 @@ const ContactComponent = () => {
     >
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-          @import url('https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/mono.css');
+
+
           footer, .footer, #footer { display: none !important; }
           body { margin: 0; padding: 0; background: var(--ap-black); }
           .contact { margin-top: 0 !important; }
-          @media (min-width: 900px) {
-            html, body, #root { overflow: hidden !important; height: 100%; }
-          }
         `}
       </style>
 
@@ -296,6 +415,51 @@ const ContactComponent = () => {
         {/* IZQUIERDA — info */}
         {/* columnas 1–7 de la grilla (info) */}
         <Grid item xs={12} md={7}>
+          <Box
+            component="nav"
+            aria-label="Tipo de contacto"
+            sx={{
+              display: "inline-flex",
+              gap: "4px",
+              p: "4px",
+              mb: { xs: 2.6, md: 3.4 },
+              borderRadius: "5px",
+              boxShadow: "inset 0 0 0 1px rgba(241,241,241,0.35)",
+            }}
+          >
+            {TABS.map((t) => {
+              const on = t.mode === (isCv ? "cv" : "obra");
+              return (
+                <Box
+                  key={t.mode}
+                  component={Link}
+                  to={t.to}
+                  aria-current={on ? "page" : undefined}
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    height: 36,
+                    px: { xs: 1.4, md: 1.8 },
+                    borderRadius: "3px",
+                    fontFamily: "'Inter', sans-serif",
+                    fontSize: { xs: "0.85rem", md: "0.9rem" },
+                    fontWeight: 500,
+                    textDecoration: "none",
+                    whiteSpace: "nowrap",
+                    color: on ? "var(--ap-black)" : "rgba(255,255,255,0.8)",
+                    background: on ? "#fff" : "transparent",
+                    transition: "background-color 0.18s ease-out, color 0.18s ease-out",
+                    WebkitTapHighlightColor: "transparent",
+                    "&:hover": on ? {} : { color: "#fff", background: "rgba(255,255,255,0.08)" },
+                    "&:focus-visible": { outline: "2px solid var(--ap-red)", outlineOffset: "2px" },
+                  }}
+                >
+                  {t.label}
+                </Box>
+              );
+            })}
+          </Box>
+
           <Typography
             component="h1"
             sx={{
@@ -308,9 +472,9 @@ const ContactComponent = () => {
               mb: { xs: 2.2, md: 3.2 },
             }}
           >
-            ¿Qué necesita tu
+            {copy.title[0]}
             <Box component="br" sx={{ display: { xs: "inline", md: "none" } }} />
-            {" "}próxima obra?
+            {" "}{copy.title[1]}
           </Typography>
 
           <Typography
@@ -323,9 +487,7 @@ const ContactComponent = () => {
               mb: { xs: 3, md: 4 },
             }}
           >
-            Cada proyecto presenta desafíos diferentes. Contanos qué necesitás
-            y te ayudamos a encontrar una solución de acero que permita
-            optimizar tiempos, procesos y recursos.
+            {copy.intro}
           </Typography>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 2, md: 2.6 } }}>
@@ -408,18 +570,12 @@ const ContactComponent = () => {
             ref={formRef}
             onSubmit={handleSubmit}
             noValidate
-            data-lenis-prevent={isMobile ? undefined : true}
             sx={{
               color: "#fff",
               width: "100%",
               // columnas 7–12 de la grilla (todo el ancho de la columna derecha)
               maxWidth: "none",
               boxSizing: "border-box",
-              // en escritorio la vista no scrollea: el form scrollea adentro si no entra
-              maxHeight: { md: "calc(100dvh - 140px)" },
-              overflowY: { md: "auto" },
-              scrollbarWidth: "none",
-              "&::-webkit-scrollbar": { display: "none" },
             }}
           >
             <Box
@@ -449,9 +605,9 @@ const ContactComponent = () => {
               </Typography>
             </Box>
 
-            {success && (
+            {(success || sendError) && (
               <Alert
-                severity="success"
+                severity={sendError ? "error" : "success"}
                 sx={{
                   mb: 2,
                   bgcolor: "transparent",
@@ -463,7 +619,7 @@ const ContactComponent = () => {
                   "& .MuiAlert-message": { fontFamily: "'Inter', sans-serif", fontSize: "0.9rem" },
                 }}
               >
-                ¡Consulta enviada! Te respondemos a la brevedad.
+                {sendError ? copy.fail : copy.ok}
               </Alert>
             )}
 
@@ -479,18 +635,26 @@ const ContactComponent = () => {
               {!!errors.email && <Typography sx={errorSx}>{errors.email}</Typography>}
             </Box>
 
+            {isCv ? (
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-phone" sx={labelStyle}>Teléfono*</Typography>
+              <TextField id="cf-phone" fullWidth variant="standard" placeholder="099 123 456" name="phone" type="tel" inputProps={{ autoComplete: "tel" }} defaultValue="" error={!!errors.phone} sx={textFieldStyle} />
+              {!!errors.phone && <Typography sx={errorSx}>{errors.phone}</Typography>}
+            </Box>
+            ) : (
             <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
               <Typography component="label" htmlFor="cf-company" sx={labelStyle}>Empresa</Typography>
               <TextField id="cf-company" fullWidth variant="standard" placeholder="Nombre de la empresa (opcional)" name="company" defaultValue="" sx={textFieldStyle} />
             </Box>
+            )}
 
             {/* En escritorio el form ocupa 5 columnas de la grilla: la etiqueta va
                 en la 1ª y los botones en las 4 restantes, cada uno de 2 columnas */}
             <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
-              <Typography sx={labelStyle}>Productos y servicios*</Typography>
+              <Typography sx={labelStyle}>{copy.choiceLabel}</Typography>
               <Box
                 role="group"
-                aria-label="Productos y servicios"
+                aria-label={copy.choiceLabel.replace("*", "")}
                 sx={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr",
@@ -498,7 +662,7 @@ const ContactComponent = () => {
                   mt: { xs: 1.2, md: 0 },
                 }}
               >
-                {servicesList.map((s) => {
+                {choiceList.map((s) => {
                   const on = services.includes(s);
                   return (
                     <Box
@@ -535,34 +699,112 @@ const ContactComponent = () => {
             </Box>
 
             <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
-              <Typography component="label" htmlFor="cf-message" sx={labelStyle}>Mensaje</Typography>
+              <Typography component="label" htmlFor="cf-message" sx={labelStyle}>{copy.messageLabel}</Typography>
               <TextField
                 id="cf-message"
                 fullWidth
                 variant="standard"
-                placeholder="Contanos sobre la obra, plazos y cantidades"
+                placeholder={copy.messagePh}
                 name="message"
                 multiline
-                minRows={isMobile ? 2 : 1}
+                minRows={isCv ? 3 : isMobile ? 2 : 1}
                 defaultValue=""
                 sx={{ ...textFieldStyle, "& textarea": { resize: "none" } }}
               />
             </Box>
 
-            {/* EmailJS no envia archivos en este plan: los planos y
+            {newForm ? (
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography component="label" htmlFor="cf-files" sx={labelStyle}>{isCv ? "CV (opcional)" : "Planos o planilla"}</Typography>
+              <Box sx={{ mt: { xs: 1.2, md: 0 } }}>
+                {/* campo trampa para bots: invisible para personas */}
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                  style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+                <input
+                  id="cf-files"
+                  ref={fileInputRef}
+                  type="file"
+                  multiple={!isCv}
+                  accept={isCv ? CV_ACCEPT : FILE_ACCEPT}
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
+                  sx={{
+                    ...pillSecondary,
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1.5,
+                    cursor: "pointer",
+                    textAlign: "left",
+                    boxShadow: dragging ? "inset 0 0 0 1px #fff" : pillSecondary.boxShadow,
+                    background: dragging ? "rgba(255,255,255,0.08)" : "transparent",
+                  }}
+                >
+                  <span>{isCv ? (files.length ? "Cambiar archivo" : "Adjuntar CV") : files.length ? "Agregar otro archivo" : "Adjuntar archivos"}</span>
+                  <Box component="span" sx={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: "0.7rem", letterSpacing: "0.06em", textTransform: "uppercase", opacity: 0.6 }}>
+                    {isCv ? "PDF · Word · Foto" : "PDF · DWG · Excel · Fotos"}
+                  </Box>
+                </Box>
+                {files.length > 0 && (
+                  <Box component="ul" sx={{ listStyle: "none", m: 0, mt: "8px", p: 0, display: "grid", gap: "4px" }}>
+                    {files.map((f) => (
+                      <Box component="li" key={f.name + f.size} sx={{ display: "flex", alignItems: "baseline", gap: 1, fontFamily: "'Inter', sans-serif", fontSize: "0.85rem", color: "rgba(255,255,255,0.85)" }}>
+                        <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</Box>
+                        <Box component="span" sx={{ opacity: 0.55, fontSize: "0.78rem" }}>{formatBytes(f.size)}</Box>
+                        <Box
+                          component="button"
+                          type="button"
+                          onClick={() => setFiles((prev) => prev.filter((x) => x !== f))}
+                          aria-label={`Quitar ${f.name}`}
+                          sx={{ background: "none", border: 0, color: "rgba(255,255,255,0.6)", cursor: "pointer", fontSize: "0.78rem", textDecoration: "underline", textUnderlineOffset: "3px", p: 0, "&:hover": { color: "#fff" } }}
+                        >
+                          Quitar
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+                {!!fileError && <Typography sx={errorSx}>{fileError}</Typography>}
+              </Box>
+            </Box>
+            ) : isCv ? (
+            /* sin endpoint configurado no se pueden subir archivos */
+            <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
+              <Typography sx={labelStyle}>¿Tenés CV?</Typography>
+              <Box sx={{ mt: { xs: 1.2, md: 0 } }}>
+                <Button disableElevation fullWidth component="a" href={`mailto:${SITE.email}?subject=${encodeURIComponent("CV · Postulación web")}`} sx={pillSecondary}>
+                  Enviar CV por mail
+                </Button>
+              </Box>
+            </Box>
+            ) : (
+            /* EmailJS no envia archivos en este plan: los planos y
                 planillas se piden por WhatsApp o mail, que ademas se
-                miden como click_whatsapp / click_email. */}
+                miden como click_whatsapp / click_email. */
             <Box sx={{ ...fieldSx, ...rowOnGridSx }}>
               <Typography sx={labelStyle}>¿Tenés planos o planilla de hierros?</Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", mt: { xs: 1.2, md: 0 } }}>
                 <Button disableElevation component="a" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer" sx={pillSecondary}>
                   Enviar por WhatsApp
                 </Button>
-                <Button disableElevation component="a" href={`mailto:${SITE.email}`} sx={pillSecondary}>
+                <Button disableElevation component="a" href={SITE.emailHref} sx={pillSecondary}>
                   Enviar por mail
                 </Button>
               </Box>
             </Box>
+            )}
 
             <Box sx={{ ...fieldSx, pb: 0 }}>
               <FormControlLabel
@@ -604,12 +846,14 @@ const ContactComponent = () => {
 
             <Button
               type="submit"
+              disabled={sending}
+              aria-busy={sending}
               fullWidth
               variant="contained"
               disableElevation
               sx={{ ...pillPrimary, borderRadius: "4px", mt: { xs: 2.5, md: 2 }, height: 56, fontSize: "1rem", fontWeight: 460 }}
             >
-              Enviar consulta
+              {sending ? "Enviando…" : copy.submit}
             </Button>
           </Box>
         </Grid>

@@ -90,7 +90,7 @@ export const FooterMinimal = () => {
         </Col>
 
         <Col title="Contacto" sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}>
-          <Typography component="a" href="mailto:ventas@acerospaisano.com.uy" sx={linkSx}>ventas@acerospaisano.com.uy</Typography>
+          <Typography component="a" href={SITE.emailHref} sx={linkSx}>ventas@acerospaisano.com.uy</Typography>
           <Typography component="a" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer" sx={linkSx}>+598 99 914 939</Typography>
           <Typography component="a" href={SITE.phoneHref} sx={linkSx}>2365 0000</Typography>
           <Typography sx={{ ...linkSx, color: C.muted, "&:hover": {} }}>

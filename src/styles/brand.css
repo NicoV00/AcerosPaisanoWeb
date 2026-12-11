@@ -3,8 +3,8 @@
    Screen values below come from the PDF vector fills converted to RGB;
    they are not a claim of a universal Pantone-to-HEX conversion. */
 :root {
-  --ap-red: #ed202a;
-  --ap-red-rgb: 237, 32, 42;
+  --ap-red: #ed212a;
+  --ap-red-rgb: 237, 33, 42;
   --ap-black: #231f20;
   --ap-black-rgb: 35, 31, 32;
   --ap-gray-80: #58595b;

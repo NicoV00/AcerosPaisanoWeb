@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { SITE } from "../../seo/siteSeo";
+
+// Shader de Paper: se carga recién cuando el footer se acerca al viewport
+const LiquidLogo = lazy(() => import("./LiquidLogo"));
 
 const PRODUCTS = [
   ["Mallas electrosoldadas", "/productos/mallas-electrosoldadas"],
@@ -14,7 +17,7 @@ const PRODUCTS = [
   ["Barras conformadas", "/productos/barras-conformadas"],
   ["Barras lisas", "/productos/barras-lisas"],
 ];
-const COMPANY = [["Inicio", "/"], ["Empresa", "/sobre-nosotros"], ["Productos", "/productos"], ["Contacto", "/contacto"]];
+const COMPANY = [["Inicio", "/"], ["Empresa", "/sobre-nosotros"], ["Productos", "/productos"], ["Contacto", "/contacto"], ["Trabajá con nosotros", "/trabaja-con-nosotros"]];
 const LEGAL = [["Privacidad", "/privacidad"], ["Términos", "/terminos"]];
 const MAP_EMBED =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3280.1781069733797!2d-56.2442349109211!3d-34.70068739278997!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95a1cd0dee1b74d7%3A0x9d3355e7c66adcd2!2sAcerospaisano%20S.A.!5e0!3m2!1ses-419!2suy!4v1776969216181!5m2!1ses-419!2suy";
@@ -63,13 +66,23 @@ export const Footer = () => {
           <Typography sx={{ ...labelSx, fontSize: { xs: "9px", sm: "11px" }, mb: 0 }}>Sistema industrial Aceros Paisano / 2026</Typography>
         </Box>
 
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 4fr) minmax(0, 7fr)" }, gap: { xs: "40px", lg: "48px" } }}>
-          <Box className="site-footer__brand">
+        {/* Escritorio: la tarjeta va de margen a margen de la web, así que esta
+            fila sale del padding (mx -56px) y usa la grilla de 12 columnas de
+            la página (Shift+G). Marca en 1–6; Empresa, Productos y Contacto
+            arrancan en las columnas 7, 9 y 11, a la misma distancia. */}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(12, minmax(0, 1fr))" }, rowGap: { xs: "40px" }, columnGap: { lg: "var(--grid-gap, 20px)" }, mx: { lg: "-56px" } }}>
+          <Box className="site-footer__brand" sx={{ gridColumn: { lg: "1 / 7" }, pl: { lg: "56px" } }}>
             <Box className="site-footer__logo" sx={{ width: { xs: "112px", sm: "140px", lg: "164px" }, height: { xs: "112px", sm: "140px", lg: "164px" }, mb: { xs: "24px", lg: "40px" } }}>
               {light ? (
                 <Box component="img" src="/images/logo-small.png" alt="" aria-hidden="true" loading="lazy" sx={{ height: "100%", width: "auto", filter: "brightness(0)", opacity: 0.4 }} />
               ) : (
-                <Box component="video" ref={videoRef} src={loadVideo ? "/videos/Liquidlogo.mp4" : undefined} autoPlay loop muted playsInline preload="auto" aria-hidden="true" sx={{ display: "block", width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "lighten" }} />
+                <Box ref={videoRef} aria-hidden="true" sx={{ width: "100%", height: "100%" }}>
+                  {loadVideo && (
+                    <Suspense fallback={<Box component="img" src="/images/logo-small.png" alt="" sx={{ width: "100%", height: "100%", objectFit: "contain", filter: "brightness(0) invert(1)" }} />}>
+                      <LiquidLogo />
+                    </Suspense>
+                  )}
+                </Box>
               )}
             </Box>
             <Typography component="p" className="site-footer__statement" sx={{ fontFamily: '"Inter", sans-serif', fontSize: { xs: "clamp(28px, 7.8vw, 34px)", sm: "40px", lg: "clamp(30px, 2.7vw, 42px)" }, fontWeight: 400, lineHeight: 1.02, letterSpacing: "-0.04em", m: 0 }}>
@@ -78,7 +91,7 @@ export const Footer = () => {
             </Typography>
           </Box>
 
-          <Box className="site-footer__links" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 1.2fr)" }, columnGap: { xs: "20px", lg: "24px" }, rowGap: "32px", alignContent: "start", pt: { lg: "20px" } }}>
+          <Box className="site-footer__links" sx={{ gridColumn: { lg: "7 / 13" }, display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" }, columnGap: { xs: "20px", lg: "var(--grid-gap, 20px)" }, rowGap: "32px", alignContent: "start", pt: { lg: "20px" } }}>
             <Box className="site-footer__company" component="nav" aria-label="Empresa">
               <Typography component="h2" sx={labelSx}>Empresa</Typography>
               {internalLinks(COMPANY)}
@@ -89,7 +102,7 @@ export const Footer = () => {
             </Box>
             <Box className="site-footer__contact" sx={{ gridColumn: { xs: "1 / -1", lg: "auto" } }}>
               <Typography component="h2" sx={labelSx}>Contacto</Typography>
-              <Typography component="a" href="mailto:ventas@acerospaisano.com.uy" sx={{ ...linkSx, whiteSpace: "nowrap", overflowWrap: "normal" }}>ventas@acerospaisano.com.uy</Typography>
+              <Typography component="a" href={SITE.emailHref} sx={{ ...linkSx, whiteSpace: "nowrap", overflowWrap: "normal" }}>ventas@acerospaisano.com.uy</Typography>
               <Typography component="a" href={SITE.whatsappHref} target="_blank" rel="noopener noreferrer" sx={linkSx}>+598 99 914 939</Typography>
               <Typography component="a" href={SITE.phoneHref} sx={linkSx}>2365 0000</Typography>
               <Box
@@ -148,11 +161,9 @@ export const Footer = () => {
                       }}
                     />
                   )}
-                  {/* pin de marca sobre la planta */}
-                  <Box sx={{ position: "absolute", left: "50%", top: "50%", width: "12px", height: "12px", ml: "-6px", mt: "-6px", borderRadius: "50%", background: "var(--ap-red)", boxShadow: "0 0 0 5px rgba(var(--ap-red-rgb), 0.25)" }} />
                   <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "space-between", alignItems: "center", px: "12px", py: "9px", background: light ? "#fff" : "#121212", borderTop: light ? "1px solid rgba(var(--ap-black-rgb), 0.08)" : "1px solid rgba(255,255,255,0.08)", fontFamily: '"Geist Mono", monospace', fontSize: "10px", fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: ink }}>
                     <span>Planta industrial</span>
-                    <Box component="span" sx={{ color: "var(--ap-red)" }}>Abrir en Maps ↗</Box>
+                    <Box component="span" sx={{ color: muted }}>Abrir en Maps ↗</Box>
                   </Box>
                 </Box>
               </Box>

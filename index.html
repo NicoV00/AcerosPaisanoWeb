@@ -8,15 +8,14 @@
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/png" href="/images/favicon.png" />
 
-  <!-- Critical LCP Discovery (VIDEO-PRELOAD: solo se mantiene en el home) -->
-  <link rel="preload" as="video" href="/14-mobile-hd.mp4" media="(max-width: 768px)" type="video/mp4"
-    fetchpriority="high" />
-  <link rel="preload" as="video" href="/14.mp4" media="(min-width: 769px)" type="video/mp4" fetchpriority="high" />
+  <!-- HOME:PRELOADS:START -->
   <link rel="preload" as="image" href="/images/logo-small.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/images/logo-word-aceros.png" fetchpriority="high" />
   <link rel="preload" as="image" href="/images/logo-word-paisano.png" fetchpriority="high" />
 
   <link rel="preload" as="image" href="/images/hero-poster.jpg" fetchpriority="high" />
+
+  <!-- HOME:PRELOADS:END -->
 
   <!-- SEO:START (scripts/prerender-seo.mjs lo reemplaza por ruta en el build) -->
   <meta name="description" data-react-helmet="true"

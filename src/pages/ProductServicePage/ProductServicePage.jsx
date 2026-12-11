@@ -89,30 +89,52 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
   const cursorLabelRef = useRef(null);
   const rafRef = useRef(null);
 
+  // La etiqueta "Ir al producto" sigue al cursor solo mientras está encima de
+  // la foto visible (no en todo el panel derecho). Fuera de la foto, cursor normal.
+  const overImageRef = useRef(false);
+  const activeIndexRef = useRef(0);
+  activeIndexRef.current = activeIndex;
+
+  const isOverActiveImage = (e) => {
+    const container = imageContainerRef.current;
+    const img = container?.querySelector(`.image-${activeIndexRef.current} img`);
+    if (!img) return false;
+    const r = img.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  };
+
+  const setOverImage = (over) => {
+    if (overImageRef.current === over) return;
+    overImageRef.current = over;
+    const label = cursorLabelRef.current;
+    const container = imageContainerRef.current;
+    if (label) label.style.opacity = over ? '1' : '0';
+    if (container) container.style.cursor = over ? 'none' : 'default';
+  };
+
   const handleImageMouseMove = useCallback((e) => {
+    const { clientX, clientY } = e;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
       const label = cursorLabelRef.current;
       const container = imageContainerRef.current;
       if (!label || !container) return;
+      setOverImage(isOverActiveImage({ clientX, clientY }));
       const rect = container.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      label.style.transform = `translate(${clientX - rect.left}px, ${clientY - rect.top}px) translate(-50%, -50%)`;
     });
   }, []);
 
-  const handleImageMouseEnter = useCallback(() => {
-    const label = cursorLabelRef.current;
-    if (label) label.style.opacity = '1';
+  const handleImageMouseEnter = useCallback((e) => {
+    setOverImage(isOverActiveImage(e));
   }, []);
 
   const handleImageMouseLeave = useCallback(() => {
-    const label = cursorLabelRef.current;
-    if (label) label.style.opacity = '0';
+    setOverImage(false);
   }, []);
 
-  const handleImageClick = useCallback(() => {
+  const handleImageClick = useCallback((e) => {
+    if (!isOverActiveImage(e)) return;
     navigate(`/productos/${effectiveSlug}`);
     window.scrollTo(0, 0);
   }, [navigate, effectiveSlug]);
@@ -429,7 +451,7 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
               width: { xs: "0%", md: "45%", xl: "50%" },
               height: "100%",
               display: { xs: "none", md: "block" },
-              cursor: "none"
+              cursor: "default"
             }}
             className='images-container'
           >
@@ -445,21 +467,27 @@ const ProductServicePage = ({ serviceSlug, onClose }) => {
                 pointerEvents: "none",
                 zIndex: 1002,
                 opacity: 0,
-                transition: "opacity 0.25s ease",
+                transition: "opacity 0.18s ease-out",
+                /* mismo lenguaje que el CTA del hero: rojo plano, radio 3px, Inter */
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
                 color: "#fff",
-                fontSize: "11px",
-                fontFamily: '"Geist Mono", monospace',
-                textTransform: "uppercase",
-                letterSpacing: "0.15em",
-                backgroundColor: "rgba(255,255,255,0.1)",
-                backdropFilter: "blur(8px)",
-                padding: "8px 16px",
-                borderRadius: "20px",
-                border: "1px solid rgba(255,255,255,0.2)",
+                fontFamily: "'Inter', sans-serif",
+                fontSize: "14px",
+                fontWeight: 460,
+                letterSpacing: "-0.005em",
+                backgroundColor: "var(--ap-red)",
+                padding: "0 14px",
+                height: "40px",
+                borderRadius: "3px",
                 whiteSpace: "nowrap"
               }}
             >
               Ir al producto
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M2.5 11.5L10.6 3.4M4 3.4H10.6V10" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
             </Box>
 
             {productInfo.items.map((item, index) => (

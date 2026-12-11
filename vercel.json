@@ -1,5 +1,236 @@
 {
-  "rewrites": [
-    { "source": "/((?!assets/|images/|videos/|fonts/|_static/|.*\\..*).*)", "destination": "/index.html" }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "framework": null,
+  "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": {
+        "X-Robots-Tag": "noindex, follow"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "/assets/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(?:images|videos|fonts)/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(14(?:-mobile(?:-hd)?)?\\.mp4)",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/productos-y-servicios/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos"
+      }
+    },
+    {
+      "src": "^/mallas-electrosoldadas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/mallas-electrosoldadas"
+      }
+    },
+    {
+      "src": "^/mallas-plegadas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/mallas-plegadas"
+      }
+    },
+    {
+      "src": "^/mallas-galvanizadas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/mallas-galvanizadas"
+      }
+    },
+    {
+      "src": "^/hierro-cortado-y-doblado/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/hierro-cortado-y-doblado"
+      }
+    },
+    {
+      "src": "^/barras-conformadas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/barras-conformadas"
+      }
+    },
+    {
+      "src": "^/barras-lisas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/barras-lisas"
+      }
+    },
+    {
+      "src": "^/armaduras-de-pilotes/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/armaduras-de-pilotes"
+      }
+    },
+    {
+      "src": "^/pasadores/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/pasadores"
+      }
+    },
+    {
+      "src": "^/trelizas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/trelizas"
+      }
+    },
+    {
+      "src": "^/productos/malla-electrosoldada/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/mallas-electrosoldadas"
+      }
+    },
+    {
+      "src": "^/productos/malla-plegada/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/mallas-plegadas"
+      }
+    },
+    {
+      "src": "^/productos/hierro-cortado-doblado/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/hierro-cortado-y-doblado"
+      }
+    },
+    {
+      "src": "^/productos/varillas-hierro-liso/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/barras-lisas"
+      }
+    },
+    {
+      "src": "^/productos/varillas-hierro-conformado/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/barras-conformadas"
+      }
+    },
+    {
+      "src": "^/productos/barras-lisas-y-conformadas/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/productos/barras-conformadas"
+      }
+    },
+    {
+      "src": "^/(.+)/$",
+      "status": 301,
+      "headers": {
+        "Location": "/$1"
+      }
+    },
+    {
+      "src": "^/sobre-nosotros$",
+      "dest": "/_static/sobre-nosotros.html"
+    },
+    {
+      "src": "^/productos$",
+      "dest": "/_static/productos.html"
+    },
+    {
+      "src": "^/privacidad$",
+      "dest": "/_static/privacidad.html"
+    },
+    {
+      "src": "^/terminos$",
+      "dest": "/_static/terminos.html"
+    },
+    {
+      "src": "^/contacto$",
+      "dest": "/_static/contacto.html"
+    },
+    {
+      "src": "^/trabaja-con-nosotros$",
+      "dest": "/_static/trabaja-con-nosotros.html"
+    },
+    {
+      "src": "^/productos/mallas-electrosoldadas$",
+      "dest": "/_static/productos/mallas-electrosoldadas.html"
+    },
+    {
+      "src": "^/productos/mallas-plegadas$",
+      "dest": "/_static/productos/mallas-plegadas.html"
+    },
+    {
+      "src": "^/productos/mallas-galvanizadas$",
+      "dest": "/_static/productos/mallas-galvanizadas.html"
+    },
+    {
+      "src": "^/productos/hierro-cortado-y-doblado$",
+      "dest": "/_static/productos/hierro-cortado-y-doblado.html"
+    },
+    {
+      "src": "^/productos/barras-conformadas$",
+      "dest": "/_static/productos/barras-conformadas.html"
+    },
+    {
+      "src": "^/productos/barras-lisas$",
+      "dest": "/_static/productos/barras-lisas.html"
+    },
+    {
+      "src": "^/productos/armaduras-de-pilotes$",
+      "dest": "/_static/productos/armaduras-de-pilotes.html"
+    },
+    {
+      "src": "^/productos/pasadores$",
+      "dest": "/_static/productos/pasadores.html"
+    },
+    {
+      "src": "^/productos/trelizas$",
+      "dest": "/_static/productos/trelizas.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/.*",
+      "dest": "/404.html",
+      "status": 404
+    }
   ]
 }

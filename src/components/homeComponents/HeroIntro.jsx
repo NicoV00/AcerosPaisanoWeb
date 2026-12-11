@@ -8,14 +8,16 @@ import "./HeroIntro.css";
 /*
   Pantalla de carga negra (la de antes) con la marca:
   1. Sobre negro, "ACEROS PAISANO" sube junto, al centro.
-  2. Las palabras se separan hacia los lados y en el medio aparece el isologo.
-  3. El negro sube como cortina; ACEROS · logo · PAISANO quedan fijos en el hero
+  2. Sobre el negro, las palabras viajan a su lugar del logo original
+     (ACEROS sobre PAISANO, arriba a la izquierda). La barrita NO aparece acá.
+  3. El negro sube como cortina y recién ahí entra la barrita, ya en
+     movimiento hacia la izquierda hasta su lugar; el logo queda fijo en el hero
      (los clones terminan en el píxel exacto del wordmark real) y entra todo lo demás.
 */
 
 const ACEROS = "/images/logo-word-aceros.png";
 const PAISANO = "/images/logo-word-paisano.png";
-const ISO = "/images/logo-small.png";
+const ISO = "/images/logo-iso-trim.png";
 
 const waitImg = (img) =>
   img && !(img.complete && img.naturalWidth) ? img.decode().catch(() => {}) : Promise.resolve();
@@ -29,17 +31,54 @@ export default function HeroIntro({ wordmarkRef, onReveal, onDone }) {
   useLayoutEffect(() => {
     let tl;
     let killed = false;
+    let finished = false;
+    let safetyTimer;
     const html = document.documentElement;
-    html.classList.add("hero-intro-lock");
-    window.scrollTo(0, 0);
+
+    // Scroll trabado hasta que termina la intro: los clones del logo están
+    // fijos en la posición del hero, si la página se mueve quedan flotando.
+    // overflow:hidden no alcanza porque Lenis scrollea por su cuenta.
+    const block = (e) => e.preventDefault();
+    const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
+    const blockKeys = (e) => SCROLL_KEYS.has(e.key) && e.preventDefault();
+    const pinTop = () => window.scrollY !== 0 && window.scrollTo(0, 0);
+    const lock = () => {
+      html.classList.add("hero-intro-lock");
+      window.__lenis?.stop();
+      window.addEventListener("wheel", block, { passive: false });
+      window.addEventListener("touchmove", block, { passive: false });
+      window.addEventListener("keydown", blockKeys);
+      window.addEventListener("scroll", pinTop);
+      window.scrollTo(0, 0);
+    };
+    const unlock = () => {
+      html.classList.remove("hero-intro-lock");
+      window.removeEventListener("wheel", block);
+      window.removeEventListener("touchmove", block);
+      window.removeEventListener("keydown", blockKeys);
+      window.removeEventListener("scroll", pinTop);
+      window.__lenis?.start();
+    };
+    lock();
 
     const end = () => {
-      html.classList.remove("hero-intro-lock");
+      if (killed || finished) return;
+      finished = true;
+      clearTimeout(safetyTimer);
+      unlock();
       onDone?.();
     };
 
+    safetyTimer = setTimeout(() => {
+      tl?.kill();
+      onReveal?.();
+      end();
+    }, 6500);
+
     // Sibling refs attach after this child layout effect. Measure next frame.
     const frame = requestAnimationFrame(() => {
+    // en la primera carga Lenis se crea después de este efecto: frenarlo acá
+    if (!finished && !killed) window.__lenis?.stop();
     (async () => {
       const wm = wordmarkRef.current;
       const realA = wm?.querySelector(".hero-wordmark__word:not(.hero-wordmark__word--end)");
@@ -58,7 +97,7 @@ export default function HeroIntro({ wordmarkRef, onReveal, onDone }) {
         waitImg(pRef.current?.firstChild),
         waitImg(isoRef.current),
       ]);
-      if (killed) return;
+      if (killed || finished) return;
 
       // Curvas propias
       CustomEase.create("apOut", "M0,0 C0.16,1 0.3,1 1,1"); // salida larga y sedosa
@@ -94,36 +133,42 @@ export default function HeroIntro({ wordmarkRef, onReveal, onDone }) {
       });
       gsap.set(aRef.current, from(rA, left0 + (rA.width * s0) / 2));
       gsap.set(pRef.current, from(rP, left0 + total - (rP.width * s0) / 2));
-      gsap.set(isoRef.current, { opacity: 0, scale: 0.86, filter: "brightness(0) invert(1) blur(14px)" });
+      const isoShift = Math.max(40, rI.width * 0.9); // entra desde la derecha
+      gsap.set(isoRef.current, { opacity: 0, x: isoShift, filter: "brightness(0) invert(1) blur(10px)" });
       gsap.set(masks.map((m) => m.firstChild), { yPercent: 110 });
       masks.forEach((m) => (m.style.visibility = "visible"));
 
       tl = gsap.timeline({ defaults: { force3D: true }, onComplete: end });
 
+      // Cada paso arranca mientras el anterior se asienta (sin esperas muertas):
+      // ~2,8 s en total.
       // 1. Suben juntas
-      tl.to(masks.map((m) => m.firstChild), { yPercent: 0, duration: 0.95, ease: "apOut", stagger: 0.06 }, 0.1);
+      tl.to(masks.map((m) => m.firstChild), { yPercent: 0, duration: 0.75, ease: "apOut", stagger: 0.05 }, 0.05);
 
-      // 2. Se separan hacia los lados…
-      tl.to(masks, { x: 0, y: 0, scale: 1, duration: 1.15, ease: "apSpread" }, 1.05);
+      // 2. Viajan a su lugar del logo original (apiladas, arriba a la izquierda);
+      //    salen cuando la subida ya casi terminó.
+      tl.to(masks, { x: 0, y: 0, scale: 1, duration: 0.95, ease: "apSpread" }, 0.6);
 
-      // …y en el medio queda el logo
+      // 3. Sube el negro mientras las palabras aterrizan, y entra todo lo demás
+      tl.call(() => onReveal?.(), null, 1.3);
+      tl.to(curtainRef.current, { yPercent: -100, duration: 0.85, ease: "apCurtain" }, 1.3);
+
+      // …con el hero ya destapado arriba, entra la barrita deslizándose hacia
+      // la izquierda hasta su lugar (nunca se ve sobre el negro)
       tl.to(
         isoRef.current,
-        { opacity: 1, scale: 1, filter: "brightness(0) invert(1) blur(0px)", duration: 0.9, ease: "apOut" },
-        2.1
+        { opacity: 1, x: 0, filter: "brightness(0) invert(1) blur(0px)", duration: 1.0, ease: "apOut" },
+        1.75
       );
-
-      // 3. Sube el negro y entra todo lo demás
-      tl.call(() => onReveal?.(), null, 2.1);
-      tl.to(curtainRef.current, { yPercent: -100, duration: 0.95, ease: "apCurtain" }, 2.1);
     })();
     });
 
     return () => {
+      clearTimeout(safetyTimer);
       cancelAnimationFrame(frame);
       killed = true;
       tl?.kill();
-      html.classList.remove("hero-intro-lock");
+      unlock();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

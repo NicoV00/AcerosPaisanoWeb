@@ -249,6 +249,7 @@ export const NavBar = ({ whiteBackground = false, disableInitialHidden = false, 
     { title: "Inicio", path: "/" },
     { title: "Empresa", path: "/sobre-nosotros" },
     { title: "Productos", path: "/productos" },
+    { title: "Trabajá con nosotros", path: "/trabaja-con-nosotros" },
     { title: "Contacto", path: "/contacto" },
   ];
 
@@ -416,8 +417,8 @@ export const NavBar = ({ whiteBackground = false, disableInitialHidden = false, 
               )}
             </Button>
 
-            {/* WEB NAV: Inicio / Sobre nosotros / Productos agrupados a 3/4 del
-                ancho; Contacto solo, contra el margen derecho. */}
+            {/* WEB NAV: Inicio / Empresa / Productos agrupados a 3/4 del
+                ancho; Carreras y Contacto juntos, contra el margen derecho. */}
             {!isMobile && (
               <>
                 <Box
@@ -434,10 +435,11 @@ export const NavBar = ({ whiteBackground = false, disableInitialHidden = false, 
                     flexWrap: "nowrap",
                   }}
                 >
-                  {navItems.slice(0, -1).map((item) => renderNavLink(item))}
+                  {navItems.slice(0, -2).map((item) => renderNavLink(item))}
                 </Box>
-                <Box sx={{ display: "flex", alignItems: "center" }}>
-                  {renderNavLink(navItems[navItems.length - 1])}
+                {/* Carreras y Contacto juntos contra el margen derecho */}
+                <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  {navItems.slice(-2).map((item) => renderNavLink(item))}
                 </Box>
               </>
             )}

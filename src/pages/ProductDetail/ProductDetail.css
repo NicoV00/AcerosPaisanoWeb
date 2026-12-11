@@ -2,7 +2,6 @@
    PRODUCT DETAIL PAGE - INDUSTRIAL TECH STYLE
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap');
 
 .product-detail-wrapper {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -155,11 +154,14 @@
 /* ============================================
    MAIN GRID
    ============================================ */
-/* Vista contenida (1200px): galería flexible e info de ancho fijo, como antes */
+/* Como las fichas de las marcas industriales de referencia: la foto manda
+   (~2/3) y la info es una columna angosta y fija (~1/3, tope 460px) que
+   acompaña con sticky al bajar. Una columna de lectura de ~400px deja líneas
+   de 55–65 caracteres en la descripción. */
 .main-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 60px;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 29vw, 460px);
+  gap: clamp(40px, 4.5vw, 72px);
   margin-top: 0;
   min-width: 0;
 }
@@ -1382,14 +1384,26 @@
 
 .process-video {
   position: relative;
+  /* tamano del corte a 45 en los vertices (mismo que Sobre Nosotros) */
+  --cut: 64px;
 }
 
 .process-video__frame {
   position: relative;
-  /* proporción nativa de las tomas (1280x720): sin recorte */
-  aspect-ratio: 16 / 9;
+  /* más bajo que la toma (16:9): recorta arriba y abajo sin agrandar el
+     video, así no se pixela (las tomas son 1280x720) */
+  aspect-ratio: 21 / 9;
   overflow: hidden;
   background: var(--ap-black);
+  /* corte a 45 solo en sup-izq e inf-der, como el resto de la marca */
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
 }
 
 .process-video__media {
@@ -1399,6 +1413,10 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  /* sin zoom: cada 10% extra agranda los píxeles de una toma 720p.
+     El recorte de arriba/abajo lo da el 21:9 del marco */
+  transform: none;
+  transform-origin: 50% 52%;
 }
 
 .process-video__shade {
@@ -1424,7 +1442,9 @@
 .process-video__bars {
   position: absolute;
   top: 22px;
-  left: 24px;
+  /* arranca después del corte a 45° (a esta altura el corte ocupa
+     --cut - top), así la primera barra no queda mordida */
+  left: calc(var(--cut) - 22px + 16px);
   right: 24px;
   display: flex;
   gap: 6px;
@@ -1449,12 +1469,15 @@
 
 /* puntos en los vértices del corte */
 
-
 @media (max-width: 768px) {
   .process-section {
     padding-top: 32px;
   }
 
+
+  .process-video {
+    --cut: 32px;
+  }
 
   .process-video__frame {
     aspect-ratio: 16 / 9;
@@ -1468,7 +1491,42 @@
 
   .process-video__bars {
     top: 14px;
-    left: 16px;
+    left: calc(var(--cut) - 14px + 12px);
     right: 16px;
   }
+}
+
+/* Datos clave de la ficha: filas cortas etiqueta · valor, arriba de la descripción */
+.info-facts {
+  margin: 0 0 24px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.info-fact {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.info-fact + .info-fact {
+  border-top: 1px solid var(--hair);
+}
+
+.info-fact dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.info-fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: right;
 }
