@@ -276,7 +276,7 @@ const ProductDetail = ({ serviceSlug }) => {
         {/* vista contenida: nav y contenido en la columna centrada de 1200px */}
         <NavBar whiteBackground={true} />
 
-        <Container maxWidth="lg" sx={{ px: { xs: "16px", md: "24px" } }}>
+        <Container maxWidth="xl" sx={{ px: { xs: "16px", md: "24px" } }}>
           {/* Breadcrumbs */}
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link to="/">INICIO</Link>

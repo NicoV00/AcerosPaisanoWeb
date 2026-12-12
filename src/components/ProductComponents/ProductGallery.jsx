@@ -125,8 +125,9 @@ const ThumbnailsContainer = styled(Box)(({ theme }) => ({
 }));
 
 const Thumbnail = styled(Box)(({ theme, active }) => ({
-  flex: '0 0 100px',
-  height: '70px',
+  flex: '1 1 0',
+  minWidth: '0',
+  aspectRatio: '10 / 7',
   backgroundColor: 'var(--ap-gray-10)',
   overflow: 'hidden',
   cursor: 'pointer',

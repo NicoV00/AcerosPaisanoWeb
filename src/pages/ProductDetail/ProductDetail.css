@@ -161,7 +161,7 @@
 .main-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(360px, 29vw, 460px);
-  gap: clamp(40px, 4.5vw, 72px);
+  gap: clamp(24px, 2.5vw, 40px);
   margin-top: 0;
   min-width: 0;
 }
