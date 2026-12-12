@@ -188,6 +188,21 @@ const ProductDetail = ({ serviceSlug }) => {
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const containerRef = useRef(null);
+  const mainGridRef = useRef(null);
+  const infoRef = useRef(null);
+
+  // La imagen principal no puede ser más alta que la card de info:
+  // se publica la altura de la card como --info-h en la grilla.
+  useEffect(() => {
+    const grid = mainGridRef.current;
+    const info = infoRef.current;
+    if (!grid || !info || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => {
+      grid.style.setProperty('--info-h', `${Math.round(entry.borderBoxSize?.[0]?.blockSize ?? info.offsetHeight)}px`);
+    });
+    ro.observe(info);
+    return () => ro.disconnect();
+  });
 
   // Categoría real del catálogo (Mallas, Barras…) y 3 datos clave de la ficha
   const category =
@@ -295,7 +310,7 @@ const ProductDetail = ({ serviceSlug }) => {
             </div>
 
             {/* Main Grid - Gallery left, Info right */}
-            <div className="main-grid">
+            <div className="main-grid" ref={mainGridRef}>
               <div className="gallery-section">
                 <ProductGallery
                   images={product.images}
@@ -303,7 +318,7 @@ const ProductDetail = ({ serviceSlug }) => {
                 />
               </div>
 
-              <div className="info-section">
+              <div className="info-section" ref={infoRef}>
                 <div className="info-card">
                   <div className="info-header">
                     <span className="info-label">CATEGORÍA</span>

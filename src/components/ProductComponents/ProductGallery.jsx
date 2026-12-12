@@ -12,7 +12,6 @@ const GalleryContainer = styled(Box)(({ theme }) => ({
   gap: '16px',
   width: '100%',
   maxWidth: '100%',
-  height: '100%',
   margin: '0',
   [theme.breakpoints.down('md')]: {
     gap: '8px',
@@ -24,15 +23,15 @@ const MainImageContainer = styled(Box)(({ theme }) => ({
   position: 'relative',
   width: '100%',
   aspectRatio: '16 / 10',
-  // En desktop la galería no puede ser más alta que la card de info:
-  // la imagen se achica (cover) y las miniaturas quedan fijas abajo.
-  flex: '0 1 auto',
-  minHeight: 0,
+  // Tope: la altura de la card de info (--info-h la setea ProductDetail).
+  maxHeight: 'var(--info-h, none)',
+  '@media (max-width: 1024px)': { maxHeight: 'none' },
   backgroundColor: 'var(--ap-gray-10)',
   overflow: 'hidden',
   borderRadius: '8px',
   [theme.breakpoints.down('md')]: {
     aspectRatio: '4 / 3',
+    maxHeight: 'none',
     borderRadius: '0',
     backgroundColor: 'var(--ap-gray-10)',
   }

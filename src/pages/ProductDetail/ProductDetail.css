@@ -1530,12 +1530,3 @@
   color: var(--ink);
   text-align: right;
 }
-
-/* Desktop: la altura de la fila la define la card de info; la galería
-   (height 0 + min-height 100%) no la empuja y se ajusta a ella. */
-@media (min-width: 1025px) {
-  .gallery-section {
-    height: 0;
-    min-height: 100%;
-  }
-}
