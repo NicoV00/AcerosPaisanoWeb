@@ -249,7 +249,7 @@ export const NavBar = ({ whiteBackground = false, disableInitialHidden = false, 
     { title: "Inicio", path: "/" },
     { title: "Empresa", path: "/sobre-nosotros" },
     { title: "Productos", path: "/productos" },
-    { title: "Trabajá con nosotros", path: "/trabaja-con-nosotros" },
+    { title: "Carreras", path: "/trabaja-con-nosotros" },
     { title: "Contacto", path: "/contacto" },
   ];
 
